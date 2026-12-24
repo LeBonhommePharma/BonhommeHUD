@@ -1,0 +1,17 @@
+1 PASS both parse (strict, not run); tables ElvDB, ElvPrivateDB; everything outside ElvDB.profiles equal (5 profile keys, not printed)
+2 PASS Enthalpic profile key -> Bonhomme-TV-Desk, before and after
+3 PASS 9 other profiles equal: Bonhomme Enthalpic, Bonhomme Entropic, Bonhomme-HUD, Bonhomme-HUD2, Bonhomme-Merged, Bonhomme-TV-Couch, Default, PALADIN, PvP
+4 PASS Desk differs from its old self in exactly the 9 values of changes.json, each old -> new as listed
+5 PASS evidence: 9 E1 paths found verbatim in a profile of the input; 0 E2 paths have their colour table or a sibling unit key
+6 PASS text: 4671 lines before and 5069 after the Desk block byte-identical; Desk block 2405 -> 2405 lines; CRLF throughout (12144 line ends), no bare LF
+values (path: old -> new):
+    chat/tabSelectorColor/b                                    0.933 -> 0.659
+    chat/tabSelectorColor/g                                    0.827 -> 0.878
+    chat/tabSelectorColor/r                                    0.133 -> 0.271
+    general/valuecolor/b                                       0.933 -> 0.659
+    general/valuecolor/g                                       0.827 -> 0.878
+    general/valuecolor/r                                       0.133 -> 0.271
+    nameplates/colors/glowColor/b                              0.933 -> 0.659
+    nameplates/colors/glowColor/g                              0.827 -> 0.878
+    nameplates/colors/glowColor/r                              0.133 -> 0.271
+PASS

@@ -1,0 +1,28 @@
+1 PASS both parse (strict, not run); tables ElvDB, ElvPrivateDB; everything outside ElvDB.profiles equal (5 profile keys, not printed)
+2 PASS Enthalpic profile key -> Bonhomme-TV-Desk, before and after
+3 PASS 9 other profiles equal: Bonhomme Enthalpic, Bonhomme Entropic, Bonhomme-HUD, Bonhomme-HUD2, Bonhomme-Merged, Bonhomme-TV-Couch, Default, PALADIN, PvP
+4 PASS Desk differs from its old self in exactly the 20 values of changes.json, each old -> new as listed
+5 PASS evidence: 18 E1 paths found verbatim in a profile of the input; 2 E2 paths have their colour table or a sibling unit key
+6 PASS text: 4671 lines before and 5069 after the Desk block byte-identical; Desk block 2403 -> 2405 lines; CRLF throughout (12144 line ends), no bare LF
+values (path: old -> new):
+    nameplates/colors/glowColor/b                              0.141 -> 0.933
+    nameplates/colors/glowColor/g                              0.749 -> 0.827
+    nameplates/colors/glowColor/r                              0.984 -> 0.133
+    nameplates/colors/selection/#0/b                           0.267 -> 0.25
+    nameplates/colors/selection/#0/g                           0.267 -> 0.25
+    nameplates/colors/selection/#0/r                           0.937 -> 0.78
+    nameplates/colors/threat/badColor/b                        0.267 -> 0.8
+    nameplates/colors/threat/badColor/g                        0.267 -> 0.188
+    nameplates/colors/threat/badColor/r                        0.937 -> 0.639
+    nameplates/units/ENEMY_NPC/debuffs/height                  18 -> 22
+    nameplates/units/ENEMY_NPC/debuffs/size                    25 -> 28
+    nameplates/units/ENEMY_NPC/health/height                   16 -> 20
+    nameplates/units/ENEMY_NPC/health/smoothbars               "(absent)" -> true
+    nameplates/units/ENEMY_PLAYER/name/format                  "[reactioncolor][name]" -> "[classcolor][name]"
+    nameplates/units/PLAYER/castbar/fontSize                   10 -> 18
+    nameplates/units/PLAYER/castbar/height                     12 -> 20
+    nameplates/units/PLAYER/debuffs/height                     18 -> 24
+    nameplates/units/PLAYER/debuffs/size                       25 -> 30
+    nameplates/units/PLAYER/health/height                      14 -> 16
+    nameplates/units/PLAYER/health/width                       "(absent)" -> 170
+PASS

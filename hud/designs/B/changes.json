@@ -1,0 +1,576 @@
+[
+ {
+  "path": "nameplates/colors/threat/goodColor/r",
+  "old": "0.29",
+  "new": "0.204",
+  "why": "threat safe (DPS: not on you; tank: held) = green \"safe\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/threat/goodColor/g",
+  "old": "0.678",
+  "new": "0.827",
+  "why": "threat safe (DPS: not on you; tank: held) = green \"safe\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/threat/goodColor/b",
+  "old": "0.3",
+  "new": "0.6",
+  "why": "threat safe (DPS: not on you; tank: held) = green \"safe\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/threat/badColor/r",
+  "old": "0.78",
+  "new": "0.937",
+  "why": "threat bad (DPS: on you; tank: lost) = alarm red",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/threat/badColor/g",
+  "old": "0.25",
+  "new": "0.267",
+  "why": "threat bad (DPS: on you; tank: lost) = alarm red",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/threat/badColor/b",
+  "old": "0.25",
+  "new": "0.267",
+  "why": "threat bad (DPS: on you; tank: lost) = alarm red",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/threat/goodTransition/r",
+  "old": "(absent: ElvUI default)",
+  "new": "0.984",
+  "why": "threat changing hands = gold \"act now\" (path in Default profile)",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/threat/goodTransition/g",
+  "old": "(absent: ElvUI default)",
+  "new": "0.749",
+  "why": "threat changing hands = gold \"act now\" (path in Default profile)",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/threat/goodTransition/b",
+  "old": "(absent: ElvUI default)",
+  "new": "0.141",
+  "why": "threat changing hands = gold \"act now\" (path in Default profile)",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/glowColor/r",
+  "old": "(absent: ElvUI default)",
+  "new": "0.984",
+  "why": "your target's plate glow = gold, the thing you act on",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/glowColor/g",
+  "old": "0.82",
+  "new": "0.749",
+  "why": "your target's plate glow = gold, the thing you act on",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/glowColor/b",
+  "old": "0.1",
+  "new": "0.141",
+  "why": "your target's plate glow = gold, the thing you act on",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/castNoInterruptColor/r",
+  "old": "(absent: ElvUI default)",
+  "new": "0.541",
+  "why": "cast you cannot kick = muted grey \"nothing to do\"",
+  "evidence": "E2: table in Default profile (alpha only); r/g/b as every colour table"
+ },
+ {
+  "path": "nameplates/colors/castNoInterruptColor/g",
+  "old": "(absent: ElvUI default)",
+  "new": "0.576",
+  "why": "cast you cannot kick = muted grey \"nothing to do\"",
+  "evidence": "E2: table in Default profile (alpha only); r/g/b as every colour table"
+ },
+ {
+  "path": "nameplates/colors/castNoInterruptColor/b",
+  "old": "(absent: ElvUI default)",
+  "new": "0.659",
+  "why": "cast you cannot kick = muted grey \"nothing to do\"",
+  "evidence": "E2: table in Default profile (alpha only); r/g/b as every colour table"
+ },
+ {
+  "path": "nameplates/colors/selection/#0/r",
+  "old": "0.78",
+  "new": "0.937",
+  "why": "hostile = alarm red",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#0/g",
+  "old": "0.25",
+  "new": "0.267",
+  "why": "hostile = alarm red",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#0/b",
+  "old": "0.25",
+  "new": "0.267",
+  "why": "hostile = alarm red",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#3/r",
+  "old": "(absent: ElvUI default)",
+  "new": "0.204",
+  "why": "friendly NPC = green (path in Default profile)",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#3/g",
+  "old": "(absent: ElvUI default)",
+  "new": "0.827",
+  "why": "friendly NPC = green (path in Default profile)",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#3/b",
+  "old": "(absent: ElvUI default)",
+  "new": "0.6",
+  "why": "friendly NPC = green (path in Default profile)",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#5/r",
+  "old": "0.2",
+  "new": "0.204",
+  "why": "player (extended colours) = green",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#5/g",
+  "old": "0.71",
+  "new": "0.827",
+  "why": "player (extended colours) = green",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#5/b",
+  "old": "0.0",
+  "new": "0.6",
+  "why": "player (extended colours) = green",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#6/r",
+  "old": "0.2",
+  "new": "0.204",
+  "why": "party = green",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#6/g",
+  "old": "0.71",
+  "new": "0.827",
+  "why": "party = green",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#6/b",
+  "old": "0.0",
+  "new": "0.6",
+  "why": "party = green",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#7/r",
+  "old": "0.2",
+  "new": "0.204",
+  "why": "party, war mode = green",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#7/g",
+  "old": "0.71",
+  "new": "0.827",
+  "why": "party, war mode = green",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#7/b",
+  "old": "0.0",
+  "new": "0.6",
+  "why": "party, war mode = green",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#13/r",
+  "old": "0.2",
+  "new": "0.204",
+  "why": "battleground friendly = green",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#13/g",
+  "old": "0.71",
+  "new": "0.827",
+  "why": "battleground friendly = green",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#13/b",
+  "old": "0.0",
+  "new": "0.6",
+  "why": "battleground friendly = green",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#8/r",
+  "old": "(absent: ElvUI default)",
+  "new": "0.204",
+  "why": "friend-list player = green",
+  "evidence": "E2: table saved with g/b only in every profile; r as every colour table"
+ },
+ {
+  "path": "nameplates/colors/selection/#8/g",
+  "old": "0.71",
+  "new": "0.827",
+  "why": "friend-list player = green",
+  "evidence": "E2: table saved with g/b only in every profile; r as every colour table"
+ },
+ {
+  "path": "nameplates/colors/selection/#8/b",
+  "old": "0.0",
+  "new": "0.6",
+  "why": "friend-list player = green",
+  "evidence": "E2: table saved with g/b only in every profile; r as every colour table"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/eliteIcon/size",
+  "old": "16.0",
+  "new": "24",
+  "why": "classification icon (elite/rare) readable at 1.1 m",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/level/fontSize",
+  "old": "12.0",
+  "new": "18",
+  "why": "level carries con colour + classification: glance size",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/level/format",
+  "old": "(absent: ElvUI default)",
+  "new": "\"[difficultycolor][level][shortclassification]\"",
+  "why": "con colour (grey..red) + \"+\" elite / \"r\" rare on every enemy plate",
+  "evidence": "E2: path on ENEMY_PLAYER and FRIENDLY_PLAYER (Bonhomme-Merged)"
+ },
+ {
+  "path": "unitframe/colors/castColor/r",
+  "old": "0.02",
+  "new": "0.984",
+  "why": "interruptible cast on the target frame = gold \"kick it\" (was green = \"safe\")",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/colors/castColor/g",
+  "old": "1.0",
+  "new": "0.749",
+  "why": "interruptible cast on the target frame = gold \"kick it\" (was green = \"safe\")",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/colors/castColor/b",
+  "old": "0.0",
+  "new": "0.141",
+  "why": "interruptible cast on the target frame = gold \"kick it\" (was green = \"safe\")",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/colors/castReactionColor",
+  "old": "true",
+  "new": "false",
+  "why": "NPC casts coloured by interruptibility, not by reaction (your own cast keeps class colour)",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/colors/health_backdrop/r",
+  "old": "0.0",
+  "new": "0.043",
+  "why": "missing health on the panel colour",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/colors/health_backdrop/g",
+  "old": "0.0",
+  "new": "0.055",
+  "why": "missing health on the panel colour",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/colors/health_backdrop/b",
+  "old": "0.0",
+  "new": "0.078",
+  "why": "missing health on the panel colour",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/colors/power_backdrop/r",
+  "old": "0.0",
+  "new": "0.043",
+  "why": "panel colour",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/colors/power_backdrop/g",
+  "old": "0.0",
+  "new": "0.055",
+  "why": "panel colour",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/colors/power_backdrop/b",
+  "old": "0.0",
+  "new": "0.078",
+  "why": "panel colour",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/colors/castbar_backdrop/r",
+  "old": "0.0",
+  "new": "0.043",
+  "why": "panel colour",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/colors/castbar_backdrop/g",
+  "old": "0.0",
+  "new": "0.055",
+  "why": "panel colour",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/colors/castbar_backdrop/b",
+  "old": "0.0",
+  "new": "0.078",
+  "why": "panel colour",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/units/target/castbar/textColor/r",
+  "old": "1.0",
+  "new": "0.831",
+  "why": "cast text in ink, not pure white",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/units/target/castbar/textColor/g",
+  "old": "1.0",
+  "new": "0.863",
+  "why": "cast text in ink, not pure white",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/units/target/castbar/textColor/b",
+  "old": "1.0",
+  "new": "0.929",
+  "why": "cast text in ink, not pure white",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/units/player/RestIcon/color/r",
+  "old": "0.0",
+  "new": "0.655",
+  "why": "rested = progression = violet (XP, guide level band)",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/units/player/RestIcon/color/g",
+  "old": "0.44",
+  "new": "0.545",
+  "why": "rested = progression = violet (XP, guide level band)",
+  "evidence": "E1"
+ },
+ {
+  "path": "unitframe/units/player/RestIcon/color/b",
+  "old": "0.87",
+  "new": "0.98",
+  "why": "rested = progression = violet (XP, guide level band)",
+  "evidence": "E1"
+ },
+ {
+  "path": "general/valuecolor/r",
+  "old": "0.95686274766922",
+  "new": "0.133",
+  "why": "value text (coords, clock) = teal \"you / where\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "general/valuecolor/g",
+  "old": "0.5490196347236633",
+  "new": "0.827",
+  "why": "value text (coords, clock) = teal \"you / where\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "general/valuecolor/b",
+  "old": "0.729411780834198",
+  "new": "0.933",
+  "why": "value text (coords, clock) = teal \"you / where\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "general/customGlow/color/r",
+  "old": "0.95686274766922",
+  "new": "0.984",
+  "why": "proc glow on buttons = gold \"act now\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "general/customGlow/color/g",
+  "old": "0.5490196347236633",
+  "new": "0.749",
+  "why": "proc glow on buttons = gold \"act now\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "general/customGlow/color/b",
+  "old": "0.729411780834198",
+  "new": "0.141",
+  "why": "proc glow on buttons = gold \"act now\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "general/backdropcolor/r",
+  "old": "0.09803921729326248",
+  "new": "0.043",
+  "why": "frame backdrops = panel #0b0e14",
+  "evidence": "E1"
+ },
+ {
+  "path": "general/backdropcolor/g",
+  "old": "0.09803921729326248",
+  "new": "0.055",
+  "why": "frame backdrops = panel #0b0e14",
+  "evidence": "E1"
+ },
+ {
+  "path": "general/backdropcolor/b",
+  "old": "0.09803921729326248",
+  "new": "0.078",
+  "why": "frame backdrops = panel #0b0e14",
+  "evidence": "E1"
+ },
+ {
+  "path": "general/backdropfadecolor/r",
+  "old": "0.0",
+  "new": "0.043",
+  "why": "faded backdrops = panel, alpha kept",
+  "evidence": "E1"
+ },
+ {
+  "path": "general/backdropfadecolor/g",
+  "old": "0.0",
+  "new": "0.055",
+  "why": "faded backdrops = panel, alpha kept",
+  "evidence": "E1"
+ },
+ {
+  "path": "general/backdropfadecolor/b",
+  "old": "0.0",
+  "new": "0.078",
+  "why": "faded backdrops = panel, alpha kept",
+  "evidence": "E1"
+ },
+ {
+  "path": "actionbar/targetReticleColor/r",
+  "old": "0.95",
+  "new": "0.984",
+  "why": "targeting reticle = gold \"act\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "actionbar/targetReticleColor/g",
+  "old": "0.54",
+  "new": "0.749",
+  "why": "targeting reticle = gold \"act\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "actionbar/targetReticleColor/b",
+  "old": "0.72",
+  "new": "0.141",
+  "why": "targeting reticle = gold \"act\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "chat/tabSelectorColor/r",
+  "old": "0.95686274766922",
+  "new": "0.133",
+  "why": "selected chat tab = teal \"you are here\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "chat/tabSelectorColor/g",
+  "old": "0.5490196347236633",
+  "new": "0.827",
+  "why": "selected chat tab = teal \"you are here\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "chat/tabSelectorColor/b",
+  "old": "0.729411780834198",
+  "new": "0.933",
+  "why": "selected chat tab = teal \"you are here\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "actionbar/globalFadeAlpha",
+  "old": "0.63",
+  "new": "0.8",
+  "why": "bars 80 % transparent out of combat (was 63 %); full in combat, on target, low health",
+  "evidence": "E1"
+ },
+ {
+  "path": "chat/fade",
+  "old": "false",
+  "new": "true",
+  "why": "chat text fades after inactivity",
+  "evidence": "E1"
+ },
+ {
+  "path": "movers/DebuffsMover",
+  "old": "\"BOTTOMRIGHT,ElvUIParent,BOTTOM,-154,236\"",
+  "new": "\"BOTTOMRIGHT,ElvUIParent,BOTTOM,-154,256\"",
+  "why": "debuff row bottom y 844 -> 824: it overlapped the top 12 px of the 84 px player frame (top y 832); now 8 px gap",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#2/r",
+  "old": "0.85",
+  "new": "0.984",
+  "why": "neutral = gold: you choose to engage (WoW yellow, palette gold)",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#2/g",
+  "old": "0.768",
+  "new": "0.749",
+  "why": "neutral = gold: you choose to engage (WoW yellow, palette gold)",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#2/b",
+  "old": "0.36",
+  "new": "0.141",
+  "why": "neutral = gold: you choose to engage (WoW yellow, palette gold)",
+  "evidence": "E1"
+ }
+]

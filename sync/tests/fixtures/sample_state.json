@@ -1,0 +1,494 @@
+{
+ "addon": "1.0.0",
+ "characters": {
+  "Energetic": {
+   "bags": {
+    "at": "2026-11-23T03:46:40Z",
+    "items": {},
+    "slots": {
+     "free": 0,
+     "total": 0
+    }
+   },
+   "equipment": {},
+   "errors": {
+    "quests": "[string \"-- BonhommeSync 1.0.0 for WoW Forever (inte...\"]:342: 'for' limit must be a number"
+   },
+   "faction": "Horde",
+   "fullAt": "2026-11-23T03:46:40Z",
+   "levels": [
+    {
+     "at": "2026-11-23T03:46:40Z",
+     "epoch": 1795506400,
+     "level": 11
+    }
+   ],
+   "location": {},
+   "name": "Energetic",
+   "pvp": {},
+   "reason": "manual",
+   "rested": 0,
+   "resting": true,
+   "sessions": [
+    {
+     "login": "2026-11-23T03:46:40Z",
+     "loginEpoch": 1795506400,
+     "logout": "2026-11-23T03:46:40Z",
+     "logoutEpoch": 1795506400
+    }
+   ],
+   "skills": {},
+   "spells": {},
+   "stats": {
+    "block": 0,
+    "dodge": 3.1,
+    "healing": 15,
+    "parry": 0,
+    "spellCritShadow": 4.2,
+    "spellPower": {}
+   },
+   "talentPoints": {
+    "spent": {}
+   },
+   "talents": {},
+   "updated": "2026-11-23T03:46:40Z",
+   "updatedEpoch": 1795506400
+  },
+  "Enthalpic": {
+   "bags": {
+    "at": "2026-11-23T03:46:40Z",
+    "items": [
+     {
+      "count": 20,
+      "id": 2840,
+      "name": "Copper Bar",
+      "quality": 1
+     },
+     {
+      "count": 4,
+      "id": 3576,
+      "name": "Tin Bar",
+      "quality": 1
+     }
+    ],
+    "slots": {
+     "free": 14,
+     "total": 16
+    }
+   },
+   "class": "Paladin",
+   "classFile": "PALADIN",
+   "equipment": [
+    {
+     "id": 1001,
+     "name": "Cloth Cap",
+     "quality": 1,
+     "slot": "head"
+    },
+    {
+     "id": 2001,
+     "name": "Lesser Magic Wand",
+     "quality": 2,
+     "slot": "mainhand"
+    }
+   ],
+   "faction": "Horde",
+   "fullAt": "2026-11-23T03:46:40Z",
+   "level": 20,
+   "levelFrac": 20,
+   "location": {
+    "bind": "Orgrimmar",
+    "map": "The Barrens",
+    "mapID": 1413,
+    "subzone": "Valley of Honor",
+    "x": 52,
+    "y": 29.9,
+    "zone": "Orgrimmar"
+   },
+   "money": 55000,
+   "name": "Enthalpic",
+   "played": {
+    "at": "2026-11-23T03:46:40Z",
+    "level": 300,
+    "total": 147600
+   },
+   "pvp": {
+    "rank": 1,
+    "rankID": 5,
+    "rankName": "Scout"
+   },
+   "quests": [
+    {
+     "complete": true,
+     "id": 527,
+     "level": 22,
+     "title": "Battle of Hillsbrad"
+    }
+   ],
+   "race": "Undead",
+   "reason": "logout",
+   "rested": 6960,
+   "resting": true,
+   "sessions": [
+    {
+     "levelIn": 20,
+     "levelOut": 20,
+     "login": "2026-11-23T03:46:40Z",
+     "loginEpoch": 1795506400,
+     "logout": "2026-11-23T03:46:40Z",
+     "logoutEpoch": 1795506400,
+     "moneyIn": 55000,
+     "moneyOut": 55000,
+     "playedIn": 147600,
+     "playedOut": 147600,
+     "zoneIn": "Orgrimmar",
+     "zoneOut": "Orgrimmar"
+    }
+   ],
+   "skills": [
+    {
+     "group": "Class Skills",
+     "max": 1,
+     "name": "Retribution",
+     "rank": 1
+    },
+    {
+     "group": "Professions",
+     "max": 150,
+     "name": "Mining",
+     "rank": 110
+    },
+    {
+     "group": "Professions",
+     "max": 150,
+     "name": "Engineering",
+     "rank": 105
+    }
+   ],
+   "skillsFrom": "GetSkillLineInfo",
+   "spells": [
+    {
+     "name": "Redemption",
+     "tab": "Paladin"
+    },
+    {
+     "name": "Seal of Command",
+     "rank": "Rank 1",
+     "tab": "Paladin"
+    }
+   ],
+   "spellsFrom": "GetSpellBookItemName",
+   "stats": {
+    "agility": 24,
+    "armor": 180,
+    "attackPower": 32,
+    "block": 0,
+    "crit": 3.46,
+    "dodge": 3.1,
+    "healing": 15,
+    "healthMax": 540,
+    "intellect": 47,
+    "manaMax": 820,
+    "manaRegen": 2.51,
+    "manaRegenCasting": 0.3,
+    "parry": 0,
+    "spellCritShadow": 4.2,
+    "spellPower": {
+     "arcane": 17,
+     "fire": 13,
+     "frost": 15,
+     "holy": 12,
+     "nature": 14,
+     "shadow": 16
+    },
+    "spirit": 50,
+    "stamina": 32,
+    "strength": 22
+   },
+   "talentPoints": {
+    "spent": [
+     0,
+     0,
+     8
+    ],
+    "unspent": 3
+   },
+   "talents": [
+    {
+     "column": 1,
+     "max": 5,
+     "name": "Benediction",
+     "rank": 5,
+     "tab": 3,
+     "tier": 1
+    },
+    {
+     "column": 2,
+     "max": 5,
+     "name": "Improved Blessing of Might",
+     "rank": 3,
+     "tab": 3,
+     "tier": 1
+    }
+   ],
+   "talentsFrom": "GetTalentInfo",
+   "updated": "2026-11-23T03:46:40Z",
+   "updatedEpoch": 1795506400,
+   "xp": 0,
+   "xpMax": 23200
+  },
+  "Entropic": {
+   "bags": {
+    "at": "2026-11-23T03:46:40Z",
+    "items": [
+     {
+      "count": 9,
+      "id": 2450,
+      "name": "Briarthorn",
+      "quality": 1
+     },
+     {
+      "count": 31,
+      "id": 2589,
+      "name": "Linen Cloth",
+      "quality": 1
+     },
+     {
+      "count": 3,
+      "id": 118,
+      "name": "Minor Healing Potion",
+      "quality": 1
+     },
+     {
+      "count": 12,
+      "id": 2447,
+      "name": "Peacebloom",
+      "quality": 1
+     },
+     {
+      "count": 5,
+      "id": 765,
+      "name": "Silverleaf",
+      "quality": 1
+     }
+    ],
+    "slots": {
+     "free": 4,
+     "total": 22
+    }
+   },
+   "bank": {
+    "at": "2026-11-23T03:17:40Z",
+    "items": [
+     {
+      "count": 14,
+      "id": 2840,
+      "name": "Copper Bar",
+      "quality": 1
+     }
+    ],
+    "slots": {
+     "free": 27,
+     "total": 28
+    }
+   },
+   "class": "Priest",
+   "classFile": "PRIEST",
+   "equipment": [
+    {
+     "id": 1001,
+     "name": "Cloth Cap",
+     "quality": 1,
+     "slot": "head"
+    },
+    {
+     "id": 3001,
+     "name": "Robe of the Test",
+     "quality": 2,
+     "slot": "chest"
+    },
+    {
+     "id": 2001,
+     "name": "Lesser Magic Wand",
+     "quality": 2,
+     "slot": "mainhand"
+    }
+   ],
+   "faction": "Horde",
+   "fullAt": "2026-11-23T03:46:40Z",
+   "level": 13,
+   "levelFrac": 13,
+   "levels": [
+    {
+     "at": "2026-11-23T03:16:40Z",
+     "epoch": 1795504600,
+     "level": 13,
+     "played": 40500
+    }
+   ],
+   "location": {
+    "bind": "Orgrimmar",
+    "map": "The Barrens",
+    "mapID": 1413,
+    "subzone": "Sun Rock Retreat",
+    "x": 52,
+    "y": 29.9,
+    "zone": "Stonetalon Mountains"
+   },
+   "money": 130000,
+   "name": "Entropic",
+   "played": {
+    "at": "2026-11-23T03:46:40Z",
+    "level": 1800,
+    "total": 42300
+   },
+   "pvp": {
+    "honor": 120
+   },
+   "quests": [
+    {
+     "id": 844,
+     "level": 12,
+     "title": "Plainstrider Menace"
+    },
+    {
+     "complete": true,
+     "id": 869,
+     "level": 13,
+     "title": "Raptor \"Thieves\""
+    }
+   ],
+   "race": "Undead",
+   "reason": "logout",
+   "rested": 4200,
+   "resting": true,
+   "sessions": [
+    {
+     "levelIn": 12.31,
+     "levelOut": 13,
+     "login": "2026-11-23T03:16:40Z",
+     "loginEpoch": 1795501000,
+     "logout": "2026-11-23T03:46:40Z",
+     "logoutEpoch": 1795506400,
+     "moneyIn": 123456,
+     "moneyOut": 130000,
+     "playedIn": 36900,
+     "playedOut": 42300,
+     "zoneIn": "The Barrens",
+     "zoneOut": "Stonetalon Mountains"
+    }
+   ],
+   "skills": [
+    {
+     "group": "primary",
+     "max": 150,
+     "name": "Herbalism",
+     "rank": 70
+    },
+    {
+     "group": "primary",
+     "max": 150,
+     "name": "Alchemy",
+     "rank": 70
+    },
+    {
+     "group": "secondary",
+     "max": 75,
+     "name": "Cooking",
+     "rank": 12
+    }
+   ],
+   "skillsFrom": "GetProfessionInfo",
+   "spells": [
+    {
+     "id": 6603,
+     "name": "Attack",
+     "tab": "General"
+    },
+    {
+     "id": 2383,
+     "name": "Find Herbs",
+     "tab": "General"
+    },
+    {
+     "id": 594,
+     "name": "Shadow Word: Pain",
+     "rank": "Rank 2",
+     "tab": "Priest"
+    },
+    {
+     "id": 592,
+     "name": "Power Word: Shield",
+     "rank": "Rank 2",
+     "tab": "Priest"
+    },
+    {
+     "id": 15270,
+     "name": "Spirit Tap",
+     "passive": true,
+     "rank": "Passive",
+     "tab": "Priest"
+    }
+   ],
+   "spellsFrom": "C_SpellBook",
+   "stats": {
+    "agility": 24,
+    "armor": 180,
+    "attackPower": 32,
+    "block": 0,
+    "crit": 3.46,
+    "dodge": 3.1,
+    "healing": 15,
+    "healthMax": 540,
+    "intellect": 47,
+    "manaMax": 820,
+    "manaRegen": 2.51,
+    "manaRegenCasting": 0.3,
+    "parry": 0,
+    "spellCritShadow": 4.2,
+    "spellPower": {
+     "arcane": 17,
+     "fire": 13,
+     "frost": 15,
+     "holy": 12,
+     "nature": 14,
+     "shadow": 16
+    },
+    "spirit": 50,
+    "stamina": 32,
+    "strength": 22
+   },
+   "talentPoints": {
+    "spent": {}
+   },
+   "talents": [
+    {
+     "id": 11111,
+     "max": 2,
+     "name": "Wand Specialization",
+     "rank": 2
+    },
+    {
+     "id": 11113,
+     "max": 5,
+     "name": "Spirit Tap",
+     "rank": 1
+    }
+   ],
+   "talentsFrom": "C_Traits",
+   "updated": "2026-11-23T03:46:40Z",
+   "updatedEpoch": 1795506400,
+   "xp": 50,
+   "xpMax": 11400
+  }
+ },
+ "client": {
+  "build": "70938",
+  "toc": 16001,
+  "version": "1.60.1"
+ },
+ "exported_at": "2026-11-23T03:37:07Z",
+ "schema": 1,
+ "source": "BonhommeSync saved variables",
+ "updated": "2026-11-23T03:46:40Z"
+}

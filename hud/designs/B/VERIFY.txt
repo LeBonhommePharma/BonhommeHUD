@@ -1,0 +1,95 @@
+1 PASS both parse (strict, not run); tables ElvDB, ElvPrivateDB; everything outside ElvDB.profiles equal (5 profile keys, not printed)
+2 PASS Enthalpic profile key -> Bonhomme-TV-Desk, before and after
+3 PASS 9 other profiles equal: Bonhomme Enthalpic, Bonhomme Entropic, Bonhomme-HUD, Bonhomme-HUD2, Bonhomme-Merged, Bonhomme-TV-Couch, Default, PALADIN, PvP
+4 PASS Desk differs from its old self in exactly the 82 values of changes.json, each old -> new as listed
+5 PASS evidence: 75 E1 paths found verbatim in a profile of the input; 7 E2 paths have their colour table or a sibling unit key
+6 PASS text: 4662 lines before and 4977 after the Desk block byte-identical; Desk block 2354 -> 2372 lines; CRLF throughout (12010 line ends), no bare LF
+values (path: old -> new):
+    actionbar/globalFadeAlpha                                  0.63 -> 0.8
+    actionbar/targetReticleColor/b                             0.72 -> 0.141
+    actionbar/targetReticleColor/g                             0.54 -> 0.749
+    actionbar/targetReticleColor/r                             0.95 -> 0.984
+    chat/fade                                                  false -> true
+    chat/tabSelectorColor/b                                    0.729411780834198 -> 0.933
+    chat/tabSelectorColor/g                                    0.5490196347236633 -> 0.827
+    chat/tabSelectorColor/r                                    0.95686274766922 -> 0.133
+    general/backdropcolor/b                                    0.09803921729326248 -> 0.078
+    general/backdropcolor/g                                    0.09803921729326248 -> 0.055
+    general/backdropcolor/r                                    0.09803921729326248 -> 0.043
+    general/backdropfadecolor/b                                0 -> 0.078
+    general/backdropfadecolor/g                                0 -> 0.055
+    general/backdropfadecolor/r                                0 -> 0.043
+    general/customGlow/color/b                                 0.729411780834198 -> 0.141
+    general/customGlow/color/g                                 0.5490196347236633 -> 0.749
+    general/customGlow/color/r                                 0.95686274766922 -> 0.984
+    general/valuecolor/b                                       0.729411780834198 -> 0.933
+    general/valuecolor/g                                       0.5490196347236633 -> 0.827
+    general/valuecolor/r                                       0.95686274766922 -> 0.133
+    movers/DebuffsMover                                        "BOTTOMRIGHT,ElvUIParent,BOTTOM,-154,236" -> "BOTTOMRIGHT,ElvUIParent,BOTTOM,-154,256"
+    nameplates/colors/castNoInterruptColor/b                   "(absent)" -> 0.659
+    nameplates/colors/castNoInterruptColor/g                   "(absent)" -> 0.576
+    nameplates/colors/castNoInterruptColor/r                   "(absent)" -> 0.541
+    nameplates/colors/glowColor/b                              0.1 -> 0.141
+    nameplates/colors/glowColor/g                              0.82 -> 0.749
+    nameplates/colors/glowColor/r                              "(absent)" -> 0.984
+    nameplates/colors/selection/#0/b                           0.25 -> 0.267
+    nameplates/colors/selection/#0/g                           0.25 -> 0.267
+    nameplates/colors/selection/#0/r                           0.78 -> 0.937
+    nameplates/colors/selection/#13/b                          0 -> 0.6
+    nameplates/colors/selection/#13/g                          0.71 -> 0.827
+    nameplates/colors/selection/#13/r                          0.2 -> 0.204
+    nameplates/colors/selection/#2/b                           0.36 -> 0.141
+    nameplates/colors/selection/#2/g                           0.768 -> 0.749
+    nameplates/colors/selection/#2/r                           0.85 -> 0.984
+    nameplates/colors/selection/#3/b                           "(absent)" -> 0.6
+    nameplates/colors/selection/#3/g                           "(absent)" -> 0.827
+    nameplates/colors/selection/#3/r                           "(absent)" -> 0.204
+    nameplates/colors/selection/#5/b                           0 -> 0.6
+    nameplates/colors/selection/#5/g                           0.71 -> 0.827
+    nameplates/colors/selection/#5/r                           0.2 -> 0.204
+    nameplates/colors/selection/#6/b                           0 -> 0.6
+    nameplates/colors/selection/#6/g                           0.71 -> 0.827
+    nameplates/colors/selection/#6/r                           0.2 -> 0.204
+    nameplates/colors/selection/#7/b                           0 -> 0.6
+    nameplates/colors/selection/#7/g                           0.71 -> 0.827
+    nameplates/colors/selection/#7/r                           0.2 -> 0.204
+    nameplates/colors/selection/#8/b                           0 -> 0.6
+    nameplates/colors/selection/#8/g                           0.71 -> 0.827
+    nameplates/colors/selection/#8/r                           "(absent)" -> 0.204
+    nameplates/colors/threat/badColor/b                        0.25 -> 0.267
+    nameplates/colors/threat/badColor/g                        0.25 -> 0.267
+    nameplates/colors/threat/badColor/r                        0.78 -> 0.937
+    nameplates/colors/threat/goodColor/b                       0.3 -> 0.6
+    nameplates/colors/threat/goodColor/g                       0.678 -> 0.827
+    nameplates/colors/threat/goodColor/r                       0.29 -> 0.204
+    nameplates/colors/threat/goodTransition/b                  "(absent)" -> 0.141
+    nameplates/colors/threat/goodTransition/g                  "(absent)" -> 0.749
+    nameplates/colors/threat/goodTransition/r                  "(absent)" -> 0.984
+    nameplates/units/ENEMY_NPC/eliteIcon/size                  16 -> 24
+    nameplates/units/ENEMY_NPC/level/fontSize                  12 -> 18
+    nameplates/units/ENEMY_NPC/level/format                    "(absent)" -> "[difficultycolor][level][shortclassification]"
+    unitframe/colors/castColor/b                               0 -> 0.141
+    unitframe/colors/castColor/g                               1 -> 0.749
+    unitframe/colors/castColor/r                               0.02 -> 0.984
+    unitframe/colors/castReactionColor                         true -> false
+    unitframe/colors/castbar_backdrop/b                        0 -> 0.078
+    unitframe/colors/castbar_backdrop/g                        0 -> 0.055
+    unitframe/colors/castbar_backdrop/r                        0 -> 0.043
+    unitframe/colors/health_backdrop/b                         0 -> 0.078
+    unitframe/colors/health_backdrop/g                         0 -> 0.055
+    unitframe/colors/health_backdrop/r                         0 -> 0.043
+    unitframe/colors/power_backdrop/b                          0 -> 0.078
+    unitframe/colors/power_backdrop/g                          0 -> 0.055
+    unitframe/colors/power_backdrop/r                          0 -> 0.043
+    unitframe/units/player/RestIcon/color/b                    0.87 -> 0.98
+    unitframe/units/player/RestIcon/color/g                    0.44 -> 0.545
+    unitframe/units/player/RestIcon/color/r                    0 -> 0.655
+    unitframe/units/target/castbar/textColor/b                 1 -> 0.929
+    unitframe/units/target/castbar/textColor/g                 1 -> 0.863
+    unitframe/units/target/castbar/textColor/r                 1 -> 0.831
+PASS
+mutation tests (each must FAIL):
+    one space added to a line outside Desk     exit 1  verify: FAILED: a line outside the Desk block differs
+    one CRLF turned into LF                    exit 1  verify: FAILED: a bare LF line ending
+    changes.json new value wrong               exit 1  verify: FAILED: nameplates/colors/threat/goodColor/r new is 0.204, changes.json says 0.5
+    changes.json missing one change            exit 1  verify: FAILED: Desk differs in ['chat/fade']; changes.json differs there

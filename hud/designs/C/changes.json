@@ -1,0 +1,275 @@
+[
+ {
+  "path": "nameplates/units/ENEMY_NPC/health/width",
+  "old": "(absent: ElvUI default)",
+  "new": "170",
+  "why": "plate as wide as its click box (clickSize enemyWidth 170)",
+  "evidence": "sibling"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/health/height",
+  "old": "16",
+  "new": "20",
+  "why": "health bar is the main combat read; same as enemy players",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/health/smoothbars",
+  "old": "(absent: ElvUI default)",
+  "new": "true",
+  "why": "smooth, not stepped, health changes",
+  "evidence": "sibling"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/castbar/width",
+  "old": "(absent: ElvUI default)",
+  "new": "170",
+  "why": "cast bar as wide as the health bar",
+  "evidence": "sibling"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/castbar/displayTarget",
+  "old": "(absent: ElvUI default)",
+  "new": "true",
+  "why": "cast shows whom it is aimed at (replaces target-of-target)",
+  "evidence": "sibling"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/castbar/iconSize",
+  "old": "(absent: ElvUI default)",
+  "new": "26",
+  "why": "spell icon readable at 1.1 m",
+  "evidence": "sibling"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/castbar/smoothbars",
+  "old": "(absent: ElvUI default)",
+  "new": "true",
+  "why": "smooth cast fill",
+  "evidence": "sibling"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/level/format",
+  "old": "(absent: ElvUI default)",
+  "new": "\"[difficultycolor][level][shortclassification]\"",
+  "why": "level in con colour + elite/rare mark: enemy classification on the plate",
+  "evidence": "sibling"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/eliteIcon/size",
+  "old": "16",
+  "new": "24",
+  "why": "elite mark visible on the TV",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/debuffs/size",
+  "old": "25",
+  "new": "28",
+  "why": "your DoTs/CC on the mob, readable",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/debuffs/height",
+  "old": "18",
+  "new": "22",
+  "why": "your DoTs/CC on the mob, readable",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/threat/enable",
+  "old": "(absent: ElvUI default)",
+  "new": "true",
+  "why": "threat colours the plate in combat (HUD2 had it off)",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/colors/threat/badColor/r",
+  "old": "0.78",
+  "new": "0.6549",
+  "why": "violet = this mob is on you",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/colors/threat/badColor/g",
+  "old": "0.25",
+  "new": "0.5451",
+  "why": "violet = this mob is on you",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/colors/threat/badColor/b",
+  "old": "0.25",
+  "new": "0.9804",
+  "why": "violet = this mob is on you",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/colors/threat/goodColor/r",
+  "old": "0.29",
+  "new": "0.2039",
+  "why": "green = mob held by someone else",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/colors/threat/goodColor/g",
+  "old": "0.678",
+  "new": "0.8275",
+  "why": "green = mob held by someone else",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/colors/threat/goodColor/b",
+  "old": "0.3",
+  "new": "0.6000",
+  "why": "green = mob held by someone else",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/colors/glowColor/r",
+  "old": "(absent: ElvUI default)",
+  "new": "0.1333",
+  "why": "teal glow = your target",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/colors/glowColor/g",
+  "old": "0.82",
+  "new": "0.8275",
+  "why": "teal glow = your target",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/colors/glowColor/b",
+  "old": "0.1",
+  "new": "0.9333",
+  "why": "teal glow = your target",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/colors/castNoInterruptColor/r",
+  "old": "(absent: ElvUI default)",
+  "new": "0.5412",
+  "why": "muted = cast you cannot interrupt",
+  "evidence": "colour"
+ },
+ {
+  "path": "nameplates/colors/castNoInterruptColor/g",
+  "old": "(absent: ElvUI default)",
+  "new": "0.5765",
+  "why": "muted = cast you cannot interrupt",
+  "evidence": "colour"
+ },
+ {
+  "path": "nameplates/colors/castNoInterruptColor/b",
+  "old": "(absent: ElvUI default)",
+  "new": "0.6588",
+  "why": "muted = cast you cannot interrupt",
+  "evidence": "colour"
+ },
+ {
+  "path": "nameplates/units/PLAYER/health/width",
+  "old": "(absent: ElvUI default)",
+  "new": "170",
+  "why": "own plate as wide as enemy plates",
+  "evidence": "sibling"
+ },
+ {
+  "path": "nameplates/units/PLAYER/health/height",
+  "old": "14",
+  "new": "16",
+  "why": "own health readable under the character",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/units/PLAYER/castbar/height",
+  "old": "12",
+  "new": "20",
+  "why": "own cast bar holds 18 px text",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/units/PLAYER/castbar/fontSize",
+  "old": "10",
+  "new": "18",
+  "why": "own cast text at the TV size",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/units/PLAYER/name/enable",
+  "old": "(absent: ElvUI default)",
+  "new": "false",
+  "why": "your own name earns no pixels",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/units/PLAYER/level/enable",
+  "old": "(absent: ElvUI default)",
+  "new": "false",
+  "why": "your own level earns no pixels",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/units/PLAYER/debuffs/size",
+  "old": "25",
+  "new": "30",
+  "why": "debuffs on you are the combat read",
+  "evidence": "exact"
+ },
+ {
+  "path": "nameplates/units/PLAYER/debuffs/height",
+  "old": "18",
+  "new": "24",
+  "why": "debuffs on you are the combat read",
+  "evidence": "exact"
+ },
+ {
+  "path": "unitframe/units/target/castbar/enable",
+  "old": "(absent: ElvUI default)",
+  "new": "false",
+  "why": "enemy casts live on the plate (with interrupt colour + target)",
+  "evidence": "exact"
+ },
+ {
+  "path": "unitframe/units/player/height",
+  "old": "84",
+  "new": "64",
+  "why": "frames secondary; also clears the 12 px overlap with your debuff row",
+  "evidence": "exact"
+ },
+ {
+  "path": "unitframe/units/target/height",
+  "old": "84",
+  "new": "64",
+  "why": "frames secondary, mirror of the player frame",
+  "evidence": "exact"
+ },
+ {
+  "path": "unitframe/units/player/portrait/overlayAlpha",
+  "old": "0.75",
+  "new": "0.4",
+  "why": "class-coloured health reads through the portrait",
+  "evidence": "exact"
+ },
+ {
+  "path": "unitframe/units/target/portrait/overlayAlpha",
+  "old": "0.75",
+  "new": "0.4",
+  "why": "class-coloured health reads through the portrait",
+  "evidence": "exact"
+ },
+ {
+  "path": "actionbar/globalFadeAlpha",
+  "old": "0.63",
+  "new": "0.8",
+  "why": "bars 20 % visible out of combat with no target; full in combat",
+  "evidence": "exact"
+ },
+ {
+  "path": "chat/fade",
+  "old": "false",
+  "new": "true",
+  "why": "chat lines fade after inactivity",
+  "evidence": "exact"
+ }
+]

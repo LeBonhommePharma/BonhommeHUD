@@ -1,0 +1,650 @@
+[
+ {
+  "path": "general/fonts/objective/size",
+  "old": "12",
+  "new": "24",
+  "why": "quest tracker text you read"
+ },
+ {
+  "path": "unitframe/fontSize",
+  "old": "14",
+  "new": "18",
+  "why": "unit frame values and names"
+ },
+ {
+  "path": "chat/fontSize",
+  "old": "12",
+  "new": "24",
+  "why": "chat is read text"
+ },
+ {
+  "path": "chat/tabFontSize",
+  "old": "11",
+  "new": "18",
+  "why": "chat tab labels"
+ },
+ {
+  "path": "tooltip/textFontSize",
+  "old": "11",
+  "new": "24",
+  "why": "tooltip body"
+ },
+ {
+  "path": "tooltip/headerFontSize",
+  "old": "11",
+  "new": "24",
+  "why": "tooltip title"
+ },
+ {
+  "path": "tooltip/smallTextFontSize",
+  "old": "11",
+  "new": "18",
+  "why": "tooltip small lines"
+ },
+ {
+  "path": "datatexts/fontSize",
+  "old": "11",
+  "new": "18",
+  "why": "coords, zone, clock"
+ },
+ {
+  "path": "general/minimap/locationFontSize",
+  "old": "11",
+  "new": "18",
+  "why": "minimap location"
+ },
+ {
+  "path": "cooldown/actionbar/fontSize",
+  "old": "10",
+  "new": "18",
+  "why": "cooldown numbers on buttons"
+ },
+ {
+  "path": "auras/buffs/timeFontSize",
+  "old": "11",
+  "new": "18",
+  "why": "buff timers"
+ },
+ {
+  "path": "auras/buffs/countFontSize",
+  "old": "11",
+  "new": "18",
+  "why": "buff stacks"
+ },
+ {
+  "path": "auras/debuffs/timeFontSize",
+  "old": "11",
+  "new": "18",
+  "why": "debuff timers"
+ },
+ {
+  "path": "auras/debuffs/countFontSize",
+  "old": "11",
+  "new": "18",
+  "why": "debuff stacks"
+ },
+ {
+  "path": "databars/experience/fontSize",
+  "old": "(absent: ElvUI default)",
+  "new": "18",
+  "why": "XP text"
+ },
+ {
+  "path": "nameplates/units/ENEMY_PLAYER/name/fontSize",
+  "old": "14",
+  "new": "18",
+  "why": "plate names"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/name/fontSize",
+  "old": "12",
+  "new": "18",
+  "why": "plate names"
+ },
+ {
+  "path": "nameplates/units/FRIENDLY_PLAYER/name/fontSize",
+  "old": "13",
+  "new": "18",
+  "why": "plate names"
+ },
+ {
+  "path": "nameplates/units/FRIENDLY_NPC/name/fontSize",
+  "old": "12",
+  "new": "18",
+  "why": "plate names"
+ },
+ {
+  "path": "nameplates/units/ENEMY_PLAYER/castbar/fontSize",
+  "old": "12",
+  "new": "18",
+  "why": "plate cast names"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/castbar/fontSize",
+  "old": "10",
+  "new": "18",
+  "why": "plate cast names"
+ },
+ {
+  "path": "nameplates/units/ENEMY_PLAYER/castbar/height",
+  "old": "14",
+  "new": "20",
+  "why": "room for 18 px cast text"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/castbar/height",
+  "old": "12",
+  "new": "20",
+  "why": "room for 18 px cast text"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/health/height",
+  "old": "14",
+  "new": "16",
+  "why": "bar under an 18 px name"
+ },
+ {
+  "path": "nameplates/units/FRIENDLY_PLAYER/health/height",
+  "old": "8",
+  "new": "10",
+  "why": "bar under an 18 px name"
+ },
+ {
+  "path": "nameplates/units/FRIENDLY_NPC/health/height",
+  "old": "8",
+  "new": "10",
+  "why": "bar under an 18 px name"
+ },
+ {
+  "path": "nameplates/units/PLAYER/useStaticPosition",
+  "old": "true",
+  "new": "false",
+  "why": "own plate moves with the character"
+ },
+ {
+  "path": "nameplates/units/PLAYER/visibility/showAlways",
+  "old": "true",
+  "new": "false",
+  "why": "own plate not shown all the time"
+ },
+ {
+  "path": "unitframe/units/player/width",
+  "old": "220",
+  "new": "292",
+  "why": "bigger player frame"
+ },
+ {
+  "path": "unitframe/units/player/height",
+  "old": "44",
+  "new": "64",
+  "why": "bigger player frame"
+ },
+ {
+  "path": "unitframe/units/player/portrait/width",
+  "old": "44",
+  "new": "64",
+  "why": "square portrait"
+ },
+ {
+  "path": "unitframe/units/player/power/height",
+  "old": "10",
+  "new": "14",
+  "why": "power bar to scale"
+ },
+ {
+  "path": "unitframe/units/player/castbar/width",
+  "old": "220",
+  "new": "292",
+  "why": "your cast, centre column"
+ },
+ {
+  "path": "unitframe/units/player/castbar/height",
+  "old": "(absent: ElvUI default)",
+  "new": "24",
+  "why": "room for 18 px text"
+ },
+ {
+  "path": "unitframe/units/target/width",
+  "old": "220",
+  "new": "292",
+  "why": "bigger target frame"
+ },
+ {
+  "path": "unitframe/units/target/height",
+  "old": "44",
+  "new": "64",
+  "why": "bigger target frame"
+ },
+ {
+  "path": "unitframe/units/target/portrait/width",
+  "old": "44",
+  "new": "64",
+  "why": "square portrait"
+ },
+ {
+  "path": "unitframe/units/target/power/height",
+  "old": "10",
+  "new": "14",
+  "why": "power bar to scale"
+ },
+ {
+  "path": "unitframe/units/target/castbar/width",
+  "old": "220",
+  "new": "292",
+  "why": "target cast under the target"
+ },
+ {
+  "path": "unitframe/units/target/castbar/height",
+  "old": "14",
+  "new": "24",
+  "why": "room for 18 px text"
+ },
+ {
+  "path": "unitframe/units/target/castbar/customTextFont/fontSize",
+  "old": "11",
+  "new": "18",
+  "why": "cast name"
+ },
+ {
+  "path": "unitframe/units/target/castbar/customTimeFont/fontSize",
+  "old": "11",
+  "new": "18",
+  "why": "cast time"
+ },
+ {
+  "path": "unitframe/units/targettarget/width",
+  "old": "110",
+  "new": "160",
+  "why": "target of target"
+ },
+ {
+  "path": "unitframe/units/targettarget/height",
+  "old": "22",
+  "new": "32",
+  "why": "target of target"
+ },
+ {
+  "path": "unitframe/units/pet/width",
+  "old": "269",
+  "new": "160",
+  "why": "pet, mirror of the target of target"
+ },
+ {
+  "path": "unitframe/units/pet/height",
+  "old": "20",
+  "new": "32",
+  "why": "pet"
+ },
+ {
+  "path": "unitframe/units/player/classbar/detachedWidth",
+  "old": "506",
+  "new": "292",
+  "why": "class bar inside the centre column"
+ },
+ {
+  "path": "unitframe/units/party/width",
+  "old": "130",
+  "new": "200",
+  "why": "party rows for the TV"
+ },
+ {
+  "path": "unitframe/units/party/height",
+  "old": "38",
+  "new": "40",
+  "why": "room for 18 px name and health"
+ },
+ {
+  "path": "unitframe/units/party/verticalSpacing",
+  "old": "(absent: ElvUI default)",
+  "new": "8",
+  "why": "clear gaps; key saved in his Bonhomme-Merged profile"
+ },
+ {
+  "path": "unitframe/units/party/portrait/width",
+  "old": "34",
+  "new": "40",
+  "why": "square portrait"
+ },
+ {
+  "path": "unitframe/units/party/power/height",
+  "old": "5",
+  "new": "6",
+  "why": "power line to scale"
+ },
+ {
+  "path": "unitframe/units/party/debuffs/sizeOverride",
+  "old": "30",
+  "new": "32",
+  "why": "debuff icons, even size"
+ },
+ {
+  "path": "unitframe/units/party/debuffs/xOffset",
+  "old": "3",
+  "new": "4",
+  "why": "gap after the frame"
+ },
+ {
+  "path": "actionbar/bar1/buttonSize",
+  "old": "36",
+  "new": "44",
+  "why": "bigger buttons"
+ },
+ {
+  "path": "actionbar/bar1/buttonSpacing",
+  "old": "1",
+  "new": "4",
+  "why": "clear gaps"
+ },
+ {
+  "path": "actionbar/bar1/backdropSpacing",
+  "old": "3",
+  "new": "4",
+  "why": "same padding on every bar"
+ },
+ {
+  "path": "actionbar/bar1/hotkeyFontSize",
+  "old": "12",
+  "new": "18",
+  "why": "key labels"
+ },
+ {
+  "path": "actionbar/bar1/countFontSize",
+  "old": "21",
+  "new": "18",
+  "why": "item counts"
+ },
+ {
+  "path": "actionbar/bar2/buttonSize",
+  "old": "36",
+  "new": "44",
+  "why": "bigger buttons"
+ },
+ {
+  "path": "actionbar/bar2/buttonSpacing",
+  "old": "3",
+  "new": "4",
+  "why": "clear gaps"
+ },
+ {
+  "path": "actionbar/bar2/backdropSpacing",
+  "old": "1",
+  "new": "4",
+  "why": "same padding on every bar"
+ },
+ {
+  "path": "actionbar/bar2/hotkeyFontSize",
+  "old": "12",
+  "new": "18",
+  "why": "key labels"
+ },
+ {
+  "path": "actionbar/bar2/countFontSize",
+  "old": "8",
+  "new": "18",
+  "why": "item counts"
+ },
+ {
+  "path": "actionbar/bar3/buttonSize",
+  "old": "36",
+  "new": "44",
+  "why": "bigger buttons"
+ },
+ {
+  "path": "actionbar/bar3/buttonSpacing",
+  "old": "1",
+  "new": "4",
+  "why": "clear gaps"
+ },
+ {
+  "path": "actionbar/bar3/backdropSpacing",
+  "old": "1",
+  "new": "4",
+  "why": "same padding on every bar"
+ },
+ {
+  "path": "actionbar/bar3/hotkeyFontSize",
+  "old": "12",
+  "new": "18",
+  "why": "key labels"
+ },
+ {
+  "path": "actionbar/bar3/countFontSize",
+  "old": "9",
+  "new": "18",
+  "why": "item counts"
+ },
+ {
+  "path": "actionbar/stanceBar/buttonSize",
+  "old": "26",
+  "new": "36",
+  "why": "the 5 aura buttons, under the player frame"
+ },
+ {
+  "path": "actionbar/stanceBar/buttonHeight",
+  "old": "22",
+  "new": "36",
+  "why": "square buttons"
+ },
+ {
+  "path": "actionbar/stanceBar/buttonSpacing",
+  "old": "3",
+  "new": "4",
+  "why": "same spacing as the other bars"
+ },
+ {
+  "path": "actionbar/stanceBar/hotkeyFontSize",
+  "old": "9",
+  "new": "18",
+  "why": "key labels"
+ },
+ {
+  "path": "auras/buffs/size",
+  "old": "28",
+  "new": "36",
+  "why": "buff icons"
+ },
+ {
+  "path": "auras/debuffs/size",
+  "old": "(absent: ElvUI default)",
+  "new": "36",
+  "why": "debuff icons, same as buffs"
+ },
+ {
+  "path": "databars/experience/width",
+  "old": "440",
+  "new": "560",
+  "why": "XP bar under the action bars"
+ },
+ {
+  "path": "databars/experience/height",
+  "old": "(absent: ElvUI default)",
+  "new": "20",
+  "why": "room for 18 px text inside the bar"
+ },
+ {
+  "path": "databars/reputation/height",
+  "old": "138",
+  "new": "220",
+  "why": "rep bar as tall as the minimap, beside it"
+ },
+ {
+  "path": "bags/bagBar/size",
+  "old": "23",
+  "new": "24",
+  "why": "even size"
+ },
+ {
+  "path": "general/objectiveFrameHeight",
+  "old": "750",
+  "new": "560",
+  "why": "tracker ends 52 px above the minimap"
+ },
+ {
+  "path": "chat/panelWidthRight",
+  "old": "300",
+  "new": "460",
+  "why": "chat at the bottom left, wider"
+ },
+ {
+  "path": "chat/panelHeightRight",
+  "old": "140",
+  "new": "208",
+  "why": "chat at the bottom left, taller"
+ },
+ {
+  "path": "chat/panelWidth",
+  "old": "418",
+  "new": "460",
+  "why": "General/Log chat, same size as Loot/Trade, stacked above it"
+ },
+ {
+  "path": "chat/panelHeight",
+  "old": "240",
+  "new": "208",
+  "why": "General/Log chat, same size as Loot/Trade"
+ },
+ {
+  "path": "movers/ExperienceBarMover",
+  "old": "\"BOTTOM,ElvUIParent,BOTTOM,0,28\"",
+  "new": "\"BOTTOM,ElvUIParent,BOTTOM,0,16\"",
+  "why": "XP bar y 1044-1064"
+ },
+ {
+  "path": "movers/ElvAB_3",
+  "old": "\"BOTTOMRIGHT,ElvUIParent,BOTTOM,-120,44\"",
+  "new": "\"BOTTOMRIGHT,ElvUIParent,BOTTOM,-154,44\"",
+  "why": "bar 3 x 514-806"
+ },
+ {
+  "path": "movers/ElvAB_2",
+  "old": "\"BOTTOMLEFT,ElvUIParent,BOTTOM,120,44\"",
+  "new": "\"BOTTOMLEFT,ElvUIParent,BOTTOM,154,44\"",
+  "why": "bar 2 x 1114-1406"
+ },
+ {
+  "path": "movers/ElvUF_PlayerMover",
+  "old": "\"BOTTOMRIGHT,ElvUIParent,BOTTOM,-120,230\"",
+  "new": "\"BOTTOMRIGHT,ElvUIParent,BOTTOM,-154,164\"",
+  "why": "player x 514-806, y 852-916"
+ },
+ {
+  "path": "movers/ElvUF_TargetMover",
+  "old": "\"BOTTOMLEFT,ElvUIParent,BOTTOM,120,230\"",
+  "new": "\"BOTTOMLEFT,ElvUIParent,BOTTOM,154,164\"",
+  "why": "target x 1114-1406, y 852-916"
+ },
+ {
+  "path": "movers/ElvUF_TargetCastbarMover",
+  "old": "\"BOTTOMLEFT,ElvUIParent,BOTTOM,120,214\"",
+  "new": "\"BOTTOMLEFT,ElvUIParent,BOTTOM,154,132\"",
+  "why": "target cast y 924-948"
+ },
+ {
+  "path": "movers/ElvUF_PlayerCastbarMover",
+  "old": "\"BOTTOM,ElvUIParent,BOTTOM,0,243\"",
+  "new": "\"BOTTOM,ElvUIParent,BOTTOM,0,164\"",
+  "why": "your cast, centre, y 892-916"
+ },
+ {
+  "path": "movers/ElvUF_TargetTargetMover",
+  "old": "\"BOTTOMLEFT,ElvUIParent,BOTTOM,346,230\"",
+  "new": "\"BOTTOMLEFT,ElvUIParent,BOTTOM,454,196\"",
+  "why": "target of target right of the target"
+ },
+ {
+  "path": "movers/ElvUF_PetMover",
+  "old": "\"BOTTOM,ElvUIParent,BOTTOM,-187,123\"",
+  "new": "\"BOTTOM,ElvUIParent,BOTTOM,0,256\"",
+  "why": "pet above the centre column, clear of both chats"
+ },
+ {
+  "path": "movers/ShiftAB",
+  "old": "\"TOP,UIParent,TOP,0,-1\"",
+  "new": "\"BOTTOMRIGHT,ElvUIParent,BOTTOM,-154,112\"",
+  "why": "aura buttons under the player frame, out of the top band"
+ },
+ {
+  "path": "movers/DebuffsMover",
+  "old": "\"BOTTOMRIGHT,ElvUIParent,BOTTOM,-120,282\"",
+  "new": "\"BOTTOMRIGHT,ElvUIParent,BOTTOM,-154,236\"",
+  "why": "your debuffs above the player frame"
+ },
+ {
+  "path": "movers/ClassBarMover",
+  "old": "\"BOTTOM,ElvUIParent,BOTTOM,0,80\"",
+  "new": "\"BOTTOM,ElvUIParent,BOTTOM,0,236\"",
+  "why": "class bar above the centre column, not inside bar 1"
+ },
+ {
+  "path": "movers/TotemBarMover",
+  "old": "\"BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,560,31\"",
+  "new": "\"BOTTOMLEFT,ElvUIParent,BOTTOM,454,156\"",
+  "why": "totems under the target of target, not on bar 3"
+ },
+ {
+  "path": "movers/PetAB",
+  "old": "\"BOTTOM,ElvUIParent,BOTTOM,0,17\"",
+  "new": "\"BOTTOM,ElvUIParent,BOTTOM,0,298\"",
+  "why": "pet bar above the pet, not on the XP bar"
+ },
+ {
+  "path": "movers/BuffsMover",
+  "old": "\"TOPRIGHT,ElvUIParent,TOPRIGHT,-4,-4\"",
+  "new": "\"TOPRIGHT,ElvUIParent,TOPRIGHT,-16,-16\"",
+  "why": "16 px margin"
+ },
+ {
+  "path": "movers/ObjectiveFrameMover",
+  "old": "\"TOPRIGHT,ElvUIParent,TOPRIGHT,-79,-293\"",
+  "new": "\"TOPRIGHT,ElvUIParent,TOPRIGHT,-90,-200\"",
+  "why": "tracker y 200-760, right edge 1904"
+ },
+ {
+  "path": "movers/MinimapMover",
+  "old": "\"BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-4,49\"",
+  "new": "\"BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-16,33\"",
+  "why": "minimap circle x 1684-1904, y 812-1032"
+ },
+ {
+  "path": "movers/MinimapClusterMover",
+  "old": "\"BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-4,4\"",
+  "new": "\"BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-16,16\"",
+  "why": "zone and clock line under the minimap"
+ },
+ {
+  "path": "movers/DTPanelCoordsMover",
+  "old": "\"BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-76,49\"",
+  "new": "\"BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-428,16\"",
+  "why": "coords left of the bags, off the minimap"
+ },
+ {
+  "path": "movers/BagsMover",
+  "old": "\"BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-241,4\"",
+  "new": "\"BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-244,16\"",
+  "why": "bags x 1500-1676, y 1040-1064"
+ },
+ {
+  "path": "movers/ReputationBarMover",
+  "old": "\"BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-4,4\"",
+  "new": "\"BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-244,48\"",
+  "why": "rep bar beside the minimap, not on it"
+ },
+ {
+  "path": "movers/ElvUF_PartyMover",
+  "old": "\"TOPRIGHT,ElvUIParent,CENTER,-360,-10\"",
+  "new": "\"TOPLEFT,ElvUIParent,TOPLEFT,16,-336\"",
+  "why": "party x 16-324, y 336-568, out of the play area"
+ },
+ {
+  "path": "movers/LeftChatMover",
+  "old": "\"BOTTOMLEFT,UIParent,BOTTOMLEFT,4,4\"",
+  "new": "\"BOTTOMLEFT,UIParent,BOTTOMLEFT,16,232\"",
+  "why": "General/Log chat y 640-848, above Loot/Trade, not under it"
+ },
+ {
+  "path": "movers/RightChatMover",
+  "old": "\"BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-232,4\"",
+  "new": "\"BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,16,16\"",
+  "why": "chat to the bottom left, clear of tracker, minimap and bags"
+ }
+]

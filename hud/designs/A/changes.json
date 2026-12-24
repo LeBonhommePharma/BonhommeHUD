@@ -1,0 +1,240 @@
+[
+ {
+  "path": "databars/reputation/enable",
+  "old": "true",
+  "new": "false",
+  "why": "cut the 220 px rep bar beside the minimap: no use while levelling",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "datatexts/panels/Coords/enable",
+  "old": "true",
+  "new": "false",
+  "why": "cut coords: the guide card gives distance and direction",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "datatexts/panels/LeftChatDataPanel/enable",
+  "old": "(absent: ElvUI default)",
+  "new": "false",
+  "why": "cut the Friends/Guild/System strip between the chats",
+  "evidence": "key name saved at datatexts/panels/Coords/enable (profile Bonhomme-HUD)"
+ },
+ {
+  "path": "unitframe/units/targettarget/enable",
+  "old": "(absent: ElvUI default)",
+  "new": "false",
+  "why": "cut target-of-target: threat colour on the plate says who it is on",
+  "evidence": "key name saved at unitframe/units/raid2/enable (profile Bonhomme-HUD)"
+ },
+ {
+  "path": "unitframe/units/target/castbar/enable",
+  "old": "(absent: ElvUI default)",
+  "new": "false",
+  "why": "cut the target cast bar on the frame: the cast lives on the enemy plate, where the eyes are",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "nameplates/units/PLAYER/buffs/enable",
+  "old": "true",
+  "new": "false",
+  "why": "own plate: debuffs only; buffs stay top right, not around the character",
+  "evidence": "saved at this path in profile Bonhomme-TV-Desk"
+ },
+ {
+  "path": "nameplates/units/FRIENDLY_NPC/nameOnly",
+  "old": "false",
+  "new": "true",
+  "why": "friendly NPCs: name only, no health bar (towns, quest givers)",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "nameplates/units/FRIENDLY_PLAYER/nameOnly",
+  "old": "(absent: ElvUI default)",
+  "new": "true",
+  "why": "friendly players: class-coloured name only; party health lives in the party column",
+  "evidence": "key name saved at nameplates/units/FRIENDLY_NPC/nameOnly (profile Bonhomme-HUD)"
+ },
+ {
+  "path": "general/objectiveFrameHeight",
+  "old": "560",
+  "new": "400",
+  "why": "tracker y 200-600: the guide card carries the current step and its objectives",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "actionbar/globalFadeAlpha",
+  "old": "0.63",
+  "new": "0.85",
+  "why": "idle bars at ~15 %: back on combat, target, health loss, mouse-over",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "unitframe/units/party/fader/enable",
+  "old": "(absent: ElvUI default)",
+  "new": "true",
+  "why": "party rows fade when nothing happens",
+  "evidence": "key name saved at unitframe/units/player/fader/enable (profile Bonhomme-TV-Couch)"
+ },
+ {
+  "path": "unitframe/units/party/fader/minAlpha",
+  "old": "(absent: ElvUI default)",
+  "new": "0.4",
+  "why": "idle party rows at 40 %: still readable, back to 100 % on combat or damage",
+  "evidence": "key name saved at unitframe/units/player/fader/minAlpha (profile Bonhomme-HUD)"
+ },
+ {
+  "path": "chat/fade",
+  "old": "false",
+  "new": "true",
+  "why": "old chat lines fade out; the chat area is empty when nothing is said",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/eliteIcon/size",
+  "old": "16",
+  "new": "24",
+  "why": "elite/rare dragon readable at 1.1 m",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/level/fontSize",
+  "old": "12",
+  "new": "18",
+  "why": "difficulty-coloured level and +/r classification at the glance size",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "movers/DebuffsMover",
+  "old": "\"BOTTOMRIGHT,ElvUIParent,BOTTOM,-154,236\"",
+  "new": "\"BOTTOMRIGHT,ElvUIParent,BOTTOM,-154,256\"",
+  "why": "your debuffs end at y 824, 8 px above the player frame",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "nameplates/colors/threat/badColor/r",
+  "old": "0.78",
+  "new": "1",
+  "why": "threat bad: the enemy is on you (not tank) #ff4d4d",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "nameplates/colors/threat/badColor/g",
+  "old": "0.25",
+  "new": "0.302",
+  "why": "threat bad: the enemy is on you (not tank) #ff4d4d",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "nameplates/colors/threat/badColor/b",
+  "old": "0.25",
+  "new": "0.302",
+  "why": "threat bad: the enemy is on you (not tank) #ff4d4d",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "nameplates/colors/threat/goodColor/r",
+  "old": "0.29",
+  "new": "0.204",
+  "why": "threat good: on the tank / held by you as tank #34d399",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "nameplates/colors/threat/goodColor/g",
+  "old": "0.678",
+  "new": "0.827",
+  "why": "threat good: on the tank / held by you as tank #34d399",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "nameplates/colors/threat/goodColor/b",
+  "old": "0.3",
+  "new": "0.6",
+  "why": "threat good: on the tank / held by you as tank #34d399",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "nameplates/colors/threat/goodTransition/r",
+  "old": "(absent: ElvUI default)",
+  "new": "0.984",
+  "why": "threat changing hands: act #fbbf24",
+  "evidence": "saved at this path in profile Default"
+ },
+ {
+  "path": "nameplates/colors/threat/goodTransition/g",
+  "old": "(absent: ElvUI default)",
+  "new": "0.749",
+  "why": "threat changing hands: act #fbbf24",
+  "evidence": "saved at this path in profile Default"
+ },
+ {
+  "path": "nameplates/colors/threat/goodTransition/b",
+  "old": "(absent: ElvUI default)",
+  "new": "0.141",
+  "why": "threat changing hands: act #fbbf24",
+  "evidence": "saved at this path in profile Default"
+ },
+ {
+  "path": "nameplates/colors/selection/#0/r",
+  "old": "0.78",
+  "new": "0.639",
+  "why": "hostile, not engaged: dim red #a33a3a so engaged enemies pop",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "nameplates/colors/selection/#0/g",
+  "old": "0.25",
+  "new": "0.227",
+  "why": "hostile, not engaged: dim red #a33a3a so engaged enemies pop",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "nameplates/colors/selection/#0/b",
+  "old": "0.25",
+  "new": "0.227",
+  "why": "hostile, not engaged: dim red #a33a3a so engaged enemies pop",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "nameplates/colors/castNoInterruptColor/r",
+  "old": "(absent: ElvUI default)",
+  "new": "0.541",
+  "why": "cast you cannot interrupt: muted #8a93a8, nothing to do",
+  "evidence": "key name saved at nameplates/colors/castNoInterruptColor/a (profile Default)"
+ },
+ {
+  "path": "nameplates/colors/castNoInterruptColor/g",
+  "old": "(absent: ElvUI default)",
+  "new": "0.576",
+  "why": "cast you cannot interrupt: muted #8a93a8, nothing to do",
+  "evidence": "key name saved at nameplates/colors/castNoInterruptColor/a (profile Default)"
+ },
+ {
+  "path": "nameplates/colors/castNoInterruptColor/b",
+  "old": "(absent: ElvUI default)",
+  "new": "0.659",
+  "why": "cast you cannot interrupt: muted #8a93a8, nothing to do",
+  "evidence": "key name saved at nameplates/colors/castNoInterruptColor/a (profile Default)"
+ },
+ {
+  "path": "nameplates/colors/glowColor/r",
+  "old": "(absent: ElvUI default)",
+  "new": "0.133",
+  "why": "target plate glow: teal #22d3ee = what you are on (guide travel teal)",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "nameplates/colors/glowColor/g",
+  "old": "0.82",
+  "new": "0.827",
+  "why": "target plate glow: teal #22d3ee = what you are on (guide travel teal)",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ },
+ {
+  "path": "nameplates/colors/glowColor/b",
+  "old": "0.1",
+  "new": "0.933",
+  "why": "target plate glow: teal #22d3ee = what you are on (guide travel teal)",
+  "evidence": "saved at this path in profile Bonhomme-HUD"
+ }
+]

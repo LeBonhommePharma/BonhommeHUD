@@ -1,0 +1,23 @@
+# BonhommeHaptics events: one for each colour of BonhommeHUD's signal square (addons/BonhommeHUD/Haptics.lua)
+displayName: BonhommeHUD (World of Warcraft)
+description: Haptic events sent by the BonhommeHUD helper on this Mac
+
+events:
+    - name: bhud_enemy
+      displayName: Enemy under the cursor
+      description: You point at something you can attack (red)
+    - name: bhud_friend
+      displayName: Friendly player under the cursor
+      description: You point at a friendly player (green)
+    - name: bhud_ui
+      displayName: Interface tooltip
+      description: A tooltip opens for an interface element you point at (magenta)
+    - name: bhud_ally
+      displayName: Ally low on health
+      description: A party or raid member falls under the line (yellow)
+    - name: bhud_proc
+      displayName: Spell lights up
+      description: A spell of yours lights up, a proc (blue)
+    - name: bhud_test
+      displayName: Test
+      description: /bhud haptics test (white)

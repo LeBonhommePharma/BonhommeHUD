@@ -1,0 +1,8 @@
+# Not a whole LoupedeckPackage.yaml: keep the one LogiPluginTool generates for BonhommeHaptics, and make sure these
+# lines are in it. HasHapticMapping turns the eventMapping.yaml next door on (Actions SDK, Haptics Getting Started).
+pluginCapabilities:
+  - HasHapticMapping
+
+pluginFolderMac: bin/
+license: MIT
+licenseUrl: https://opensource.org/licenses/MIT

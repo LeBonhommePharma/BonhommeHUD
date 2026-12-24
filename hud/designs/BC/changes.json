@@ -1,0 +1,142 @@
+[
+ {
+  "path": "nameplates/colors/threat/badColor/r",
+  "old": "0.937",
+  "new": "0.639",
+  "why": "mob on you = Demon Hunter violet (LP): stands apart from idle hostile red",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/threat/badColor/g",
+  "old": "0.267",
+  "new": "0.188",
+  "why": "mob on you = Demon Hunter violet (LP): stands apart from idle hostile red",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/threat/badColor/b",
+  "old": "0.267",
+  "new": "0.8",
+  "why": "mob on you = Demon Hunter violet (LP): stands apart from idle hostile red",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/glowColor/r",
+  "old": "0.984",
+  "new": "0.133",
+  "why": "your target = teal glow (C): \"where\", like the guide arrow; gold stays \"act now\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/glowColor/g",
+  "old": "0.749",
+  "new": "0.827",
+  "why": "your target = teal glow (C): \"where\", like the guide arrow; gold stays \"act now\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/glowColor/b",
+  "old": "0.141",
+  "new": "0.933",
+  "why": "your target = teal glow (C): \"where\", like the guide arrow; gold stays \"act now\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#0/r",
+  "old": "0.937",
+  "new": "0.78",
+  "why": "idle hostile back to your dim red (C): the loud colour is kept for \"on you\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#0/g",
+  "old": "0.267",
+  "new": "0.25",
+  "why": "idle hostile back to your dim red (C): the loud colour is kept for \"on you\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/selection/#0/b",
+  "old": "0.267",
+  "new": "0.25",
+  "why": "idle hostile back to your dim red (C): the loud colour is kept for \"on you\"",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/units/ENEMY_PLAYER/name/format",
+  "old": "\"[reactioncolor][name]\"",
+  "new": "\"[classcolor][name]\"",
+  "why": "enemy player names in class colour; [classcolor] is the tag your party and raid names use",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/health/height",
+  "old": "16.0",
+  "new": "20",
+  "why": "enemy health bar 20 high, same as enemy players (C)",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/health/smoothbars",
+  "old": "(absent: ElvUI default)",
+  "new": "true",
+  "why": "smooth health changes (C)",
+  "evidence": "E2: ENEMY_PLAYER/health/smoothbars (Desk)"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/debuffs/size",
+  "old": "25.0",
+  "new": "28",
+  "why": "your DoTs and CC on the mob readable at 1.1 m (C)",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/debuffs/height",
+  "old": "18.0",
+  "new": "22",
+  "why": "your DoTs and CC on the mob readable at 1.1 m (C)",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/units/PLAYER/health/width",
+  "old": "(absent: ElvUI default)",
+  "new": "170",
+  "why": "own plate as wide as enemy plates (C)",
+  "evidence": "E2: ENEMY_PLAYER/health/width (Desk)"
+ },
+ {
+  "path": "nameplates/units/PLAYER/health/height",
+  "old": "14.0",
+  "new": "16",
+  "why": "own health readable under the character (C)",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/units/PLAYER/castbar/height",
+  "old": "12.0",
+  "new": "20",
+  "why": "own cast bar holds 18 px text (C)",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/units/PLAYER/castbar/fontSize",
+  "old": "10.0",
+  "new": "18",
+  "why": "own cast text at TV size (C)",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/units/PLAYER/debuffs/size",
+  "old": "25.0",
+  "new": "30",
+  "why": "debuffs on you are the combat read (C)",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/units/PLAYER/debuffs/height",
+  "old": "18.0",
+  "new": "24",
+  "why": "debuffs on you are the combat read (C)",
+  "evidence": "E1"
+ }
+]

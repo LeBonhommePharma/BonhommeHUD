@@ -1,0 +1,35 @@
+globals in the file: ['ElvDB', 'ElvPrivateDB']
+ElvPrivateDB: identical
+ElvDB outside profiles: identical (profileKeys unchanged: ['Bonhomme-HUD', 'Default'])
+existing profiles identical: ['Bonhomme Enthalpic', 'Bonhomme Entropic', 'Bonhomme-HUD', 'Bonhomme-Merged', 'Default', 'PALADIN', 'PvP']
+Bonhomme-HUD2 differs from Bonhomme-HUD in 29 leaf values:
+  movers/ElvUF_TargetCastbarMover                                                "BOTTOM,ElvUIParent,BOTTOM,136,176" -> "BOTTOMLEFT,ElvUIParent,BOTTOM,120,214"
+  nameplates/colors/glowColor/b                                                  0.99 -> 0.1
+  nameplates/colors/glowColor/g                                                  0.99 -> 0.82
+  nameplates/colors/glowColor/r                                                  0.99 -> 1
+  nameplates/units/ENEMY_NPC/debuffs/filterLists/group2/enable                   false -> true
+  nameplates/units/ENEMY_NPC/debuffs/filterLists/group2/filter                   "(default)" -> "HARMFUL||CROWD_CONTROL"
+  nameplates/units/ENEMY_PLAYER/buffs/numAuras                                   "(default)" -> 4
+  nameplates/units/ENEMY_PLAYER/debuffs/filterLists/group2/enable                false -> true
+  nameplates/units/ENEMY_PLAYER/debuffs/filterLists/group2/filter                "(default)" -> "HARMFUL||CROWD_CONTROL"
+  nameplates/units/ENEMY_PLAYER/debuffs/numAuras                                 "(default)" -> 5
+  nameplates/units/FRIENDLY_PLAYER/debuffs/filterLists/group1                    "(default)" -> {"enable": true, "filter": "HARMFUL||RAID_PLAYER_DISPELLABLE"}
+  nameplates/units/FRIENDLY_PLAYER/debuffs/filterLists/group2/filter             "HARMFUL||PLAYER" -> "HARMFUL||CROWD_CONTROL"
+  unitframe/colors/powerclass                                                    true -> false
+  unitframe/colors/powerselection                                                true -> false
+  unitframe/units/player/health                                                  "(default)" -> {"text_format": "[health:current:shortvalue] | [perhp<%]"}
+  unitframe/units/player/orientation                                             "(default)" -> "LEFT"
+  unitframe/units/player/portrait/fullOverlay                                    true -> false
+  unitframe/units/player/portrait/overlay                                        true -> false
+  unitframe/units/player/power/height                                            8 -> 10
+  unitframe/units/target/castbar/enable                                          false -> true
+  unitframe/units/target/castbar/height                                          8 -> 14
+  unitframe/units/target/castbar/iconAttached                                    false -> true
+  unitframe/units/target/castbar/width                                           288 -> 220
+  unitframe/units/target/castbar/yOffsetText                                     -12 -> 0
+  unitframe/units/target/castbar/yOffsetTime                                     -12 -> 0
+  unitframe/units/target/orientation                                             "(default)" -> "RIGHT"
+  unitframe/units/target/portrait/fullOverlay                                    true -> false
+  unitframe/units/target/portrait/overlay                                        true -> false
+  unitframe/units/target/power/height                                            8 -> 10
+text check: 2285 lines inserted at line 2303; with them removed the file equals the original byte for byte

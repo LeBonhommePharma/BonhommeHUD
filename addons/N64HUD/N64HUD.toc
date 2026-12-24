@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: N64HUD
+## Notes: Puts an N64 or Super Nintendo controller (Switch Online) on your own action bars: learns its buttons, binds them next to your keys, switches the pad settings on and off with the pad, and shows the held layer. A jumps and the thumb buttons cast your class's own attacks (/n64 spells; /n64 scheme bars for the rows of your bars). On the Super Nintendo pad the D-pad moves you. /n64 pick puts a spell, an item or a macro on a button for one character: point at it and press the button, or by name.
+## Author: built with Claude for LP
+## Version: 0.8.0
+## OptionalDeps: ElvUI
+## SavedVariables: N64HUDDB
+
+N64HUD.lua

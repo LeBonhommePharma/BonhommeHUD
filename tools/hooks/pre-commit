@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs before every commit. Install once per clone:   git config core.hooksPath tools/hooks
+# Stops the commit when a staged file holds a private string or when the version numbers disagree.
+python3 tools/privacy_check.py --staged || { echo "commit stopped by the privacy check (see above)"; exit 1; }
+python3 tools/check_versions.py || { echo "commit stopped: version numbers disagree"; exit 1; }

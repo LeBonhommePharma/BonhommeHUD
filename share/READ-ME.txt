@@ -1,0 +1,32 @@
+BonhommeHUD {version}, an add-on for World of Warcraft: Forever
+Le Bonhomme Pharma, MIT licence (LICENSE)
+
+INSTALL OR UPDATE, with the game closed
+  Mac, in Terminal:         curl -fsSL {from}/mac | bash
+  Windows, in PowerShell:   irm {from}/win | iex
+  By hand: put this BonhommeHUD folder into World of Warcraft/_forever_/Interface/AddOns
+  To update by hand, delete the BonhommeHUD folder that is there first. Your settings are kept elsewhere.
+
+WHAT IT CHANGES BY ITSELF
+  At the first login it sets some of the game's own settings (nameplates, targeting, mouseover casting, combat
+  text) and gives a priest, a paladin or a shaman a few macros. It keeps what was there before.
+  /bhud revert, typed twice within 15 seconds, puts the settings back.
+
+IN THE GAME
+  /bhud help       every command
+  /bhud check      what loaded, and what your game has or lacks
+
+GOOD TO KNOW
+  It works without any other add-on. With ElvUI or Polestar installed it dresses and reads those too; both come from
+  their own authors and neither is in this folder. The commands that switch screens (/bhud mac, s8, desk, tv) need
+  ElvUI profiles that are not in this folder either.
+  It keeps a record of your characters (level, gold, bags, quests) in the game's own saved settings on this computer,
+  for reading outside the game. It sends that record nowhere.
+  The gold plan (/bhud plan) is not in this copy.
+
+TO REMOVE IT
+  Type /bhud revert twice first, log out, then delete the BonhommeHUD folder.
+
+CREDITS
+  Letters: made from Manrope by the Manrope Project Authors, SIL Open Font License 1.1 (fonts/OFL.txt).
+  Not made or endorsed by Blizzard Entertainment.

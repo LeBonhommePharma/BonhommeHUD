@@ -1,0 +1,30 @@
+# The shared line on real computers, at GitHub: the Mac's own bash, and both PowerShells of a Windows PC. Started by hand only
+# (Actions, "The shared line on real machines", Run workflow). It publishes nothing. No game is installed on these computers:
+# it proves the installer, not the add-on in play.
+name: The shared line on real machines
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: sw_vers && uname -m && /bin/bash --version | head -n 1
+      - run: python3 -B share/test_share.py --only mac --bash /bin/bash --usual-place
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        powershell: [powershell.exe, pwsh.exe]      # 5.1, in every Windows 10 and 11, and 7, which some people add
+    steps:
+      - run: git config --global core.autocrlf false      # the files as they are, as on the Mac they are built on
+      - uses: actions/checkout@v7
+      - run: ver
+        shell: cmd
+      # from cmd, so that 5.1 starts as it does from the Start menu; Restricted is how a new Windows is set
+      - run: python -B share\test_share.py --only win --pwsh "${{ matrix.powershell }} -ExecutionPolicy Restricted" --at "C:\Program Files (x86)" --usual-place
+        shell: cmd

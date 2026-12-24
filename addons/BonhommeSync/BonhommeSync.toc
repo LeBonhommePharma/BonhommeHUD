@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: BonhommeSync
+## Notes: Saves a snapshot of this character (level, XP, place, gold, stats, skills, spells, talents, gear, bags, quests) at login, logout and level-up, so progress can be read outside the game. Reads only. /bsync saves now.
+## Version: 1.1.0
+## SavedVariables: BonhommeSyncDB
+
+BonhommeSync.lua

@@ -1,0 +1,15 @@
+# Which waveform each event plays. The names are the fifteen Logitech documents (Actions SDK, Haptics Getting
+# Started). Subtle ones for what happens often, sharp or alert ones for what matters (Logitech's own advice).
+haptics:
+    bhud_enemy:
+        DEFAULT: sharp_collision
+    bhud_friend:
+        DEFAULT: damp_collision
+    bhud_ui:
+        DEFAULT: subtle_collision
+    bhud_ally:
+        DEFAULT: angry_alert
+    bhud_proc:
+        DEFAULT: happy_alert
+    bhud_test:
+        DEFAULT: completed

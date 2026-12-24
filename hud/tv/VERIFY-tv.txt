@@ -1,0 +1,17 @@
+globals in the file: ['ElvDB', 'ElvPrivateDB']
+ElvPrivateDB: identical
+ElvDB outside profiles: identical (profileKeys unchanged: ['Bonhomme-HUD', 'Default'])
+existing profiles identical: ['Bonhomme Enthalpic', 'Bonhomme Entropic', 'Bonhomme-HUD', 'Bonhomme-HUD2', 'Bonhomme-Merged', 'Default', 'PALADIN', 'PvP']
+Bonhomme-TV differs from Bonhomme-HUD2 in 11 leaf values:
+  general/objectiveFrameHeight                                                   750 -> 560
+  nameplates/units/ENEMY_NPC/castbar/fontSize                                    10 -> 12
+  nameplates/units/ENEMY_NPC/health/height                                       14 -> 16
+  nameplates/units/ENEMY_NPC/name/fontSize                                       12 -> 14
+  nameplates/units/ENEMY_PLAYER/castbar/fontSize                                 12 -> 14
+  nameplates/units/ENEMY_PLAYER/health/height                                    20 -> 23
+  nameplates/units/ENEMY_PLAYER/name/fontSize                                    14 -> 17
+  nameplates/units/FRIENDLY_NPC/health/height                                    8 -> 10
+  nameplates/units/FRIENDLY_NPC/name/fontSize                                    12 -> 14
+  nameplates/units/FRIENDLY_PLAYER/health/height                                 8 -> 10
+  nameplates/units/FRIENDLY_PLAYER/name/fontSize                                 13 -> 16
+text check: 2285 lines inserted at line 4588; with them removed the file equals the original byte for byte

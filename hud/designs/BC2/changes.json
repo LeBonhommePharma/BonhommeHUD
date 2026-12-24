@@ -1,0 +1,65 @@
+[
+ {
+  "path": "general/valuecolor/r",
+  "old": "0.133",
+  "new": "0.271",
+  "why": "ElvUI highlight (value) colour = your mint",
+  "evidence": "E1"
+ },
+ {
+  "path": "general/valuecolor/g",
+  "old": "0.827",
+  "new": "0.878",
+  "why": "ElvUI highlight (value) colour = your mint",
+  "evidence": "E1"
+ },
+ {
+  "path": "general/valuecolor/b",
+  "old": "0.933",
+  "new": "0.659",
+  "why": "ElvUI highlight (value) colour = your mint",
+  "evidence": "E1"
+ },
+ {
+  "path": "chat/tabSelectorColor/r",
+  "old": "0.133",
+  "new": "0.271",
+  "why": "selected chat tab = your mint",
+  "evidence": "E1"
+ },
+ {
+  "path": "chat/tabSelectorColor/g",
+  "old": "0.827",
+  "new": "0.878",
+  "why": "selected chat tab = your mint",
+  "evidence": "E1"
+ },
+ {
+  "path": "chat/tabSelectorColor/b",
+  "old": "0.933",
+  "new": "0.659",
+  "why": "selected chat tab = your mint",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/glowColor/r",
+  "old": "0.133",
+  "new": "0.271",
+  "why": "outline on your target's nameplate = your mint",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/glowColor/g",
+  "old": "0.827",
+  "new": "0.878",
+  "why": "outline on your target's nameplate = your mint",
+  "evidence": "E1"
+ },
+ {
+  "path": "nameplates/colors/glowColor/b",
+  "old": "0.933",
+  "new": "0.659",
+  "why": "outline on your target's nameplate = your mint",
+  "evidence": "E1"
+ }
+]

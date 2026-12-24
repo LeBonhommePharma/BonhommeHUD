@@ -1,0 +1,79 @@
+[
+ {
+  "path": "nameplates/units/ENEMY_PLAYER/name/fontSize",
+  "old": "14",
+  "new": "17",
+  "status": "key present in the source profile",
+  "why": "plate names about a fifth larger: thin coloured text is what a TV smears first"
+ },
+ {
+  "path": "nameplates/units/ENEMY_PLAYER/health/height",
+  "old": "20",
+  "new": "23",
+  "status": "key present in the source profile",
+  "why": "plate bars a little taller to match the text"
+ },
+ {
+  "path": "nameplates/units/ENEMY_PLAYER/castbar/fontSize",
+  "old": "12",
+  "new": "14",
+  "status": "key present in the source profile",
+  "why": "cast names on enemy players larger too"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/name/fontSize",
+  "old": "12",
+  "new": "14",
+  "status": "key present in the source profile",
+  "why": "plate names about a fifth larger: thin coloured text is what a TV smears first"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/health/height",
+  "old": "14",
+  "new": "16",
+  "status": "key present in the source profile",
+  "why": "plate bars a little taller to match the text"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/castbar/fontSize",
+  "old": "10",
+  "new": "12",
+  "status": "key present in the source profile",
+  "why": "cast names on monsters larger too"
+ },
+ {
+  "path": "nameplates/units/FRIENDLY_PLAYER/name/fontSize",
+  "old": "13",
+  "new": "16",
+  "status": "key present in the source profile",
+  "why": "plate names about a fifth larger: thin coloured text is what a TV smears first"
+ },
+ {
+  "path": "nameplates/units/FRIENDLY_PLAYER/health/height",
+  "old": "8",
+  "new": "10",
+  "status": "key present in the source profile",
+  "why": "plate bars a little taller to match the text"
+ },
+ {
+  "path": "nameplates/units/FRIENDLY_NPC/name/fontSize",
+  "old": "12",
+  "new": "14",
+  "status": "key present in the source profile",
+  "why": "plate names about a fifth larger: thin coloured text is what a TV smears first"
+ },
+ {
+  "path": "nameplates/units/FRIENDLY_NPC/health/height",
+  "old": "8",
+  "new": "10",
+  "status": "key present in the source profile",
+  "why": "plate bars a little taller to match the text"
+ },
+ {
+  "path": "general/objectiveFrameHeight",
+  "old": "750",
+  "new": "560",
+  "status": "key present in the source profile",
+  "why": "the quest tracker stays on screen when the UI scale goes up"
+ }
+]

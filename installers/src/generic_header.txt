@@ -1,0 +1,35 @@
+#!/bin/bash
+# ===========================================================================
+#  install_@@SLUG@@.sh -- @@ADDON@@ @@VERSION@@ installer for WoW Forever (macOS)
+#  bash 3.2 compatible (macOS /bin/bash).  DRY RUN BY DEFAULT.
+#
+#  USAGE
+#    bash install_@@SLUG@@.sh                        dry run: what --apply would do
+#    bash install_@@SLUG@@.sh --apply                install or update the addon
+#    bash install_@@SLUG@@.sh --revert --apply       undo the newest install run
+#    bash install_@@SLUG@@.sh --revert STAMP --apply undo one named run
+#    bash install_@@SLUG@@.sh --list-backups         list runs you can revert
+#    bash install_@@SLUG@@.sh --selftest             prove every gate on a fake game
+#
+#  OPTIONS
+#    --install-root PATH  game folder (default /Applications/World of Warcraft/_forever_)
+#    --allow-volume       accept an --install-root on an external /Volumes drive
+#
+#  GATES (each one stops the run, nothing is written before all pass)
+#    1 the game is closed (read with ps; an unreadable process list also stops)
+#    2 the game folder is real: Interface/AddOns and WTF exist
+#    3 at least 50 MB free on the game drive and on the backup drive
+#    4 no other run of this script is active (lock)
+#    5 every embedded file matches its SHA-256 before it is copied anywhere
+#
+#  SAFETY
+#    * nothing is deleted. A file is replaced by an atomic rename of a verified
+#      copy; a folder that has to go is moved into the backup run.
+#    * before any write, the current addon folder is copied to
+#      ~/WoW-backups/@@ADDON@@/<run>/ and the copy is checked byte for byte.
+#    * a failed write rolls back to that copy at once.
+#    * --revert first backs up the current state too, so a revert can be undone.
+#    * saved settings (WTF) are never touched.
+#
+#  EXIT CODES  0 done   1 stopped by a gate or a check   2 wrong arguments
+# ===========================================================================

@@ -1,0 +1,53 @@
+1 both files parse (strict, not run); tables: ElvDB, ElvPrivateDB
+1 everything outside ElvDB.profiles is equal: ElvPrivateDB, ElvDB.DisabledAddOns, ElvDB.class, ElvDB.faction, ElvDB.global, ElvDB.gold, ElvDB.namespaces, ElvDB.profileKeys, ElvDB.serverID (5 profile keys, not printed)
+2 Enthalpic profile key -> Bonhomme-TV-Desk before and after
+3 9 other profiles equal: Bonhomme Enthalpic, Bonhomme Entropic, Bonhomme-HUD, Bonhomme-HUD2, Bonhomme-Merged, Bonhomme-TV-Couch, Default, PALADIN, PvP
+4 Desk differs from its old self in exactly the 39 values of changes.json, each as listed:
+    actionbar/globalFadeAlpha                                  0.63      -> 0.8       [exact]
+    chat/fade                                                  false     -> true      [exact]
+    nameplates/colors/castNoInterruptColor/b                   "(absent)" -> 0.6588    [colour]
+    nameplates/colors/castNoInterruptColor/g                   "(absent)" -> 0.5765    [colour]
+    nameplates/colors/castNoInterruptColor/r                   "(absent)" -> 0.5412    [colour]
+    nameplates/colors/glowColor/b                              0.1       -> 0.9333    [exact]
+    nameplates/colors/glowColor/g                              0.82      -> 0.8275    [exact]
+    nameplates/colors/glowColor/r                              "(absent)" -> 0.1333    [exact]
+    nameplates/colors/threat/badColor/b                        0.25      -> 0.9804    [exact]
+    nameplates/colors/threat/badColor/g                        0.25      -> 0.5451    [exact]
+    nameplates/colors/threat/badColor/r                        0.78      -> 0.6549    [exact]
+    nameplates/colors/threat/goodColor/b                       0.3       -> 0.6       [exact]
+    nameplates/colors/threat/goodColor/g                       0.678     -> 0.8275    [exact]
+    nameplates/colors/threat/goodColor/r                       0.29      -> 0.2039    [exact]
+    nameplates/threat/enable                                   "(absent)" -> true      [exact]
+    nameplates/units/ENEMY_NPC/castbar/displayTarget           "(absent)" -> true      [sibling]
+    nameplates/units/ENEMY_NPC/castbar/iconSize                "(absent)" -> 26        [sibling]
+    nameplates/units/ENEMY_NPC/castbar/smoothbars              "(absent)" -> true      [sibling]
+    nameplates/units/ENEMY_NPC/castbar/width                   "(absent)" -> 170       [sibling]
+    nameplates/units/ENEMY_NPC/debuffs/height                  18        -> 22        [exact]
+    nameplates/units/ENEMY_NPC/debuffs/size                    25        -> 28        [exact]
+    nameplates/units/ENEMY_NPC/eliteIcon/size                  16        -> 24        [exact]
+    nameplates/units/ENEMY_NPC/health/height                   16        -> 20        [exact]
+    nameplates/units/ENEMY_NPC/health/smoothbars               "(absent)" -> true      [sibling]
+    nameplates/units/ENEMY_NPC/health/width                    "(absent)" -> 170       [sibling]
+    nameplates/units/ENEMY_NPC/level/format                    "(absent)" -> "[difficultycolor][level][shortclassification]" [sibling]
+    nameplates/units/PLAYER/castbar/fontSize                   10        -> 18        [exact]
+    nameplates/units/PLAYER/castbar/height                     12        -> 20        [exact]
+    nameplates/units/PLAYER/debuffs/height                     18        -> 24        [exact]
+    nameplates/units/PLAYER/debuffs/size                       25        -> 30        [exact]
+    nameplates/units/PLAYER/health/height                      14        -> 16        [exact]
+    nameplates/units/PLAYER/health/width                       "(absent)" -> 170       [sibling]
+    nameplates/units/PLAYER/level/enable                       "(absent)" -> false     [exact]
+    nameplates/units/PLAYER/name/enable                        "(absent)" -> false     [exact]
+    unitframe/units/player/height                              84        -> 64        [exact]
+    unitframe/units/player/portrait/overlayAlpha               0.75      -> 0.4       [exact]
+    unitframe/units/target/castbar/enable                      "(absent)" -> false     [exact]
+    unitframe/units/target/height                              84        -> 64        [exact]
+    unitframe/units/target/portrait/overlayAlpha               0.75      -> 0.4       [exact]
+5 every changed setting is evidenced in the before file: {'exact': 28, 'colour': 3, 'sibling': 8}
+6 bytes: 4662 lines before and 4977 lines after the Desk block identical; Desk block 2354 -> 2372 lines; pure CRLF in both; ends with CRLF: True/True
+PASS
+
+mutation tests (RAN 2026-11-23, copies in a scratch folder, then deleted): verify.py must FAIL on each
+  one byte changed on a line before the Desk block      -> exit 1 "a line before the Desk block differs"
+  a Desk value not in changes.json (lowHealthThreshold)  -> exit 1 "Desk differs in ['nameplates/lowHealthThreshold']"
+  a value in another profile changed                     -> exit 1 "profile 'Bonhomme-Merged' differs"
+  CRLF replaced by LF                                    -> exit 1 "after: line endings are not pure CRLF"

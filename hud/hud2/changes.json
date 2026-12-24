@@ -1,0 +1,191 @@
+[
+ {
+  "path": "unitframe/units/player/portrait/overlay",
+  "old": "true",
+  "new": "false",
+  "status": "key present in the live profile",
+  "why": "portrait off the health bar, so the black missing part is visible"
+ },
+ {
+  "path": "unitframe/units/player/portrait/fullOverlay",
+  "old": "true",
+  "new": "false",
+  "status": "key present in the live profile",
+  "why": "same"
+ },
+ {
+  "path": "unitframe/units/player/power/height",
+  "old": "8",
+  "new": "10",
+  "status": "key present in the live profile",
+  "why": "mana bar a little taller"
+ },
+ {
+  "path": "unitframe/units/target/portrait/overlay",
+  "old": "true",
+  "new": "false",
+  "status": "key present in the live profile",
+  "why": "portrait off the health bar, so the black missing part is visible"
+ },
+ {
+  "path": "unitframe/units/target/portrait/fullOverlay",
+  "old": "true",
+  "new": "false",
+  "status": "key present in the live profile",
+  "why": "same"
+ },
+ {
+  "path": "unitframe/units/target/power/height",
+  "old": "8",
+  "new": "10",
+  "status": "key present in the live profile",
+  "why": "mana bar a little taller"
+ },
+ {
+  "path": "unitframe/units/player/orientation",
+  "old": "(default)",
+  "new": "\"LEFT\"",
+  "status": "key present in his other saved profiles",
+  "why": "portrait on the outer side of the player frame"
+ },
+ {
+  "path": "unitframe/units/target/orientation",
+  "old": "(default)",
+  "new": "\"RIGHT\"",
+  "status": "known key, new value: test in game",
+  "why": "mirror of the player frame; the key is saved as \"LEFT\" in two of his older profiles"
+ },
+ {
+  "path": "unitframe/units/player/health/text_format",
+  "old": "(default)",
+  "new": "\"[health:current:shortvalue] | [perhp<%]\"",
+  "status": "key present in his other saved profiles",
+  "why": "value and percent on your own frame; the same format Bonhomme-Merged uses"
+ },
+ {
+  "path": "unitframe/colors/powerselection",
+  "old": "true",
+  "new": "false",
+  "status": "key present in the live profile",
+  "why": "power bar coloured by power type (mana blue), not by friend or foe"
+ },
+ {
+  "path": "unitframe/colors/powerclass",
+  "old": "true",
+  "new": "false",
+  "status": "key present in the live profile",
+  "why": "same"
+ },
+ {
+  "path": "unitframe/units/target/castbar/enable",
+  "old": "false",
+  "new": "true",
+  "status": "key present in the live profile",
+  "why": "target cast on the fixed frame"
+ },
+ {
+  "path": "unitframe/units/target/castbar/width",
+  "old": "288",
+  "new": "220",
+  "status": "key present in the live profile",
+  "why": "same width as the frame"
+ },
+ {
+  "path": "unitframe/units/target/castbar/height",
+  "old": "8",
+  "new": "14",
+  "status": "key present in the live profile",
+  "why": "room for the spell name inside the bar"
+ },
+ {
+  "path": "unitframe/units/target/castbar/iconAttached",
+  "old": "false",
+  "new": "true",
+  "status": "key present in the live profile",
+  "why": "icon inside the bar, nothing sticking out"
+ },
+ {
+  "path": "unitframe/units/target/castbar/yOffsetText",
+  "old": "-12",
+  "new": "0",
+  "status": "key present in the live profile",
+  "why": "spell name inside the bar"
+ },
+ {
+  "path": "unitframe/units/target/castbar/yOffsetTime",
+  "old": "-12",
+  "new": "0",
+  "status": "key present in the live profile",
+  "why": "time inside the bar"
+ },
+ {
+  "path": "movers/ElvUF_TargetCastbarMover",
+  "old": "\"BOTTOM,ElvUIParent,BOTTOM,136,176\"",
+  "new": "\"BOTTOMLEFT,ElvUIParent,BOTTOM,120,214\"",
+  "status": "key present in the live profile",
+  "why": "directly under the target frame"
+ },
+ {
+  "path": "nameplates/colors/glowColor/r",
+  "old": "0.99",
+  "new": "1",
+  "status": "key present in the live profile",
+  "why": "one target marker: gold"
+ },
+ {
+  "path": "nameplates/colors/glowColor/g",
+  "old": "0.99",
+  "new": "0.82",
+  "status": "key present in the live profile",
+  "why": "one target marker: gold"
+ },
+ {
+  "path": "nameplates/colors/glowColor/b",
+  "old": "0.99",
+  "new": "0.1",
+  "status": "key present in the live profile",
+  "why": "one target marker: gold"
+ },
+ {
+  "path": "nameplates/units/ENEMY_PLAYER/debuffs/filterLists/group2",
+  "old": "[\"enable\"] = false,",
+  "new": "[\"enable\"] = true, [\"filter\"] = \"HARMFUL||CROWD_CONTROL\",",
+  "status": "known key, new value: test in game",
+  "why": "crowd control shown beside your own debuffs on hostile plates"
+ },
+ {
+  "path": "nameplates/units/ENEMY_NPC/debuffs/filterLists/group2",
+  "old": "[\"enable\"] = false,",
+  "new": "[\"enable\"] = true, [\"filter\"] = \"HARMFUL||CROWD_CONTROL\",",
+  "status": "known key, new value: test in game",
+  "why": "crowd control shown beside your own debuffs on hostile plates"
+ },
+ {
+  "path": "nameplates/units/ENEMY_PLAYER/debuffs/numAuras",
+  "old": "(default)",
+  "new": "5",
+  "status": "key present in his other saved profiles",
+  "why": "cap the row at five icons"
+ },
+ {
+  "path": "nameplates/units/ENEMY_PLAYER/buffs/numAuras",
+  "old": "(default)",
+  "new": "4",
+  "status": "key present in his other saved profiles",
+  "why": "cap enemy buffs at four icons"
+ },
+ {
+  "path": "nameplates/units/FRIENDLY_PLAYER/debuffs/filterLists/group1",
+  "old": "(default)",
+  "new": "[\"enable\"] = true, [\"filter\"] = \"HARMFUL||RAID_PLAYER_DISPELLABLE\",",
+  "status": "known key, new value: test in game",
+  "why": "on friends: debuffs you can dispel first"
+ },
+ {
+  "path": "nameplates/units/FRIENDLY_PLAYER/debuffs/filterLists/group2",
+  "old": "[\"filter\"] = \"HARMFUL||PLAYER\", [\"enable\"] = true,",
+  "new": "[\"enable\"] = true, [\"filter\"] = \"HARMFUL||CROWD_CONTROL\",",
+  "status": "known key, new value: test in game",
+  "why": "on friends: crowd control second"
+ }
+]

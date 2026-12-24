@@ -1,0 +1,30 @@
+## Interface: 16001
+## Title: BonhommeHUD
+## Notes: CVars, macros and screen profiles for the Bonhomme HUD ElvUI profiles. /bhud all is the login pass: one line at every login says where this character stands, /bhud all does what is left (shared look, trim, Polestar, controller) and lists every part. /bhud help lists every command, /bhud help WORD the lines that name it. /bhud check says what loaded, what this client has and lacks, and what failed this session. /bhud mac, s8, desk, tv, auto switch screen. /bhud colors previews the PvP palette. /bhud lowhp shows a red screen edge at low health. /bhud bars previews clean class, reaction and power colors. /bhud portrait elvui sets up ElvUI's own full-bar 3D portrait (then /reload); /bhud portrait on is this addon's own head (off by default). /bhud bless says what each paladin blessing key does (macros Bless, bMight, bWisdom, bKings, bFree, bProt: cursor ally, friendly target, else you). /bhud swing on|off|auto is the main and off hand swing bars, /bhud wand on|off|auto the wand bar, timed by the game's own swing event, by class and spec; /bhud cast gives your cast bar your own colour. /bhud state shows the silent record of this character (level, quests, reputation, skills, bags, bank, auctions, gold), kept for reading outside the game. /bhud sync puts this character on the shared ElvUI profile with class colours (mint where there is no class), by itself once per character; /bhud sync check shows what it would change. /bhud keys says what each console key uses: the best potion, food or bandage you carry, your class buffs, emotes. /bhud plates on shows useful buffs and debuffs on friendly and enemy players' nameplates, /bhud plates off takes them off. /bhud party says what your party and raid frames show: what you can take off on the portrait, the buffs you cast beside it (/bhud party off puts everything back). /bhud under says where your own health and mana bar is: under your feet, following your zoom, on the 4K screen (/bhud under off stops it). There the side action bars stand level with the middle one (/bhud s8 level off). On that screen your cast bar and swing bars hang right under it (/bhud near off) and what is on you stands beside it (/bhud effects off). /bhud text is combat text on yourself (/bhud text off, /bhud text test). /bhud missing marks the buff a friend is missing and you can cast (/bhud missing off). /bhud levels says how a player's level reads on the nameplate: large, left of the bar, in the game's own difficulty colours (/bhud levels off). /bhud prices remembers the auction prices you browse: an item's tooltip shows what it asks now beside what it asked on other days, and a list beside the auction house orders all you saw (/bhud prices off). Icons, action buttons, bars, unit frames and nameplates have softened corners, ElvUI's too (/bhud corners off gives the square ones back, /bhud corners test measures what they cost a frame). /bhud revert undoes everything. /bhud polestar says what was found of Polestar, the open source levelling guide: its guide and step go into the record and it can wear the HUD's look.
+## Version: 1.37.1
+## OptionalDeps: ElvUI, Polestar
+## SavedVariables: BonhommeHUDDB, BonhommeHUDState, BonhommeHUDPrices
+
+BonhommeHUD.lua
+Plan.lua
+Swing.lua
+Uniform.lua
+Plates.lua
+Party.lua
+Under.lua
+Near.lua
+Round.lua
+Soft.lua
+Windows.lua
+Effects.lua
+Text.lua
+Missing.lua
+Levels.lua
+Prices.lua
+Haptics.lua
+Keys.lua
+Bless.lua
+State.lua
+Polestar.lua
+All.lua
+Check.lua

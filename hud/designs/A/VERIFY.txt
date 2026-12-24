@@ -1,0 +1,42 @@
+1 both files parse (strict, not run); tables: ElvDB, ElvPrivateDB
+1 everything outside ElvDB.profiles is equal, profile keys included (5 keys, not printed)
+2 9 other profiles equal: Bonhomme Enthalpic, Bonhomme Entropic, Bonhomme-HUD, Bonhomme-HUD2, Bonhomme-Merged, Bonhomme-TV-Couch, Default, PALADIN, PvP
+2 the Enthalpic profile key is on Bonhomme-TV-Desk (unchanged)
+3 Desk differs from its old self in exactly the 34 values of changes.json, each as listed:
+    actionbar/globalFadeAlpha                                      0.63 -> 0.85
+    chat/fade                                                      false -> true
+    databars/reputation/enable                                     true -> false
+    datatexts/panels/Coords/enable                                 true -> false
+    datatexts/panels/LeftChatDataPanel/enable                      "(absent)" -> false
+    general/objectiveFrameHeight                                   560 -> 400
+    movers/DebuffsMover                                            "BOTTOMRIGHT,ElvUIParent,BOTTOM,-154,236" -> "BOTTOMRIGHT,ElvUIParent,BOTTOM,-154,256"
+    nameplates/colors/castNoInterruptColor/b                       "(absent)" -> 0.659
+    nameplates/colors/castNoInterruptColor/g                       "(absent)" -> 0.576
+    nameplates/colors/castNoInterruptColor/r                       "(absent)" -> 0.541
+    nameplates/colors/glowColor/b                                  0.1 -> 0.933
+    nameplates/colors/glowColor/g                                  0.82 -> 0.827
+    nameplates/colors/glowColor/r                                  "(absent)" -> 0.133
+    nameplates/colors/selection/#0/b                               0.25 -> 0.227
+    nameplates/colors/selection/#0/g                               0.25 -> 0.227
+    nameplates/colors/selection/#0/r                               0.78 -> 0.639
+    nameplates/colors/threat/badColor/b                            0.25 -> 0.302
+    nameplates/colors/threat/badColor/g                            0.25 -> 0.302
+    nameplates/colors/threat/badColor/r                            0.78 -> 1
+    nameplates/colors/threat/goodColor/b                           0.3 -> 0.6
+    nameplates/colors/threat/goodColor/g                           0.678 -> 0.827
+    nameplates/colors/threat/goodColor/r                           0.29 -> 0.204
+    nameplates/colors/threat/goodTransition/b                      "(absent)" -> 0.141
+    nameplates/colors/threat/goodTransition/g                      "(absent)" -> 0.749
+    nameplates/colors/threat/goodTransition/r                      "(absent)" -> 0.984
+    nameplates/units/ENEMY_NPC/eliteIcon/size                      16 -> 24
+    nameplates/units/ENEMY_NPC/level/fontSize                      12 -> 18
+    nameplates/units/FRIENDLY_NPC/nameOnly                         false -> true
+    nameplates/units/FRIENDLY_PLAYER/nameOnly                      "(absent)" -> true
+    nameplates/units/PLAYER/buffs/enable                           true -> false
+    unitframe/units/party/fader/enable                             "(absent)" -> true
+    unitframe/units/party/fader/minAlpha                           "(absent)" -> 0.4
+    unitframe/units/target/castbar/enable                          "(absent)" -> false
+    unitframe/units/targettarget/enable                            "(absent)" -> false
+4 text: 4662 lines before and 4977 lines after the Desk block are byte-identical; Desk block 2354 -> 2373 lines; line endings CRLF
+5 every Desk value is the one the design intends (34 values, read back from the parsed output)
+PASS

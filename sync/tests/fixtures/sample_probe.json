@@ -1,0 +1,9 @@
+{
+ "build": "1.60.1.70938",
+ "functions": {},
+ "groups": {
+  "C_ClassTalents": [
+   "GetActiveConfigID"
+  ]
+ }
+}
