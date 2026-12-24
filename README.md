@@ -48,9 +48,10 @@ Part of it works on the game's own interface, and part of it needs ElvUI. ElvUI 
 
 These are on from the first login, with ElvUI or without.
 
-- **Your bars around your character,** following your zoom: health and mana, cast bar and swing or wand timer under your feet, what is on you to their
-  left, the cooldown icons to their right. A row that you placed in Edit Mode stays where it is. `/bhud around off` puts everything back where it was.
-  If you had BonhommeHUD before it could do this, nothing moves until you type `/bhud around on`. Not yet seen in the game, only in the checks below.
+- **Your bars around your character,** following your zoom: health and mana, cast bar and swing or wand timer below you, what is on you to their
+  left, the cooldown icons to their right. With the camera close, or with tall action bars, they stand right on top of the action bars instead.
+  A row that you placed in Edit Mode stays where it is. `/bhud around off` puts everything back where it was. If you had BonhommeHUD before it
+  could do this, nothing moves until you type `/bhud around on`. Not yet seen in the game, only in the checks below.
 - **Swing timers** for warriors, rogues, paladins, shamans, druids and hunters, and a **shot or wand timer** for hunters, priests, mages and warlocks.
   They take the place of the game's own. The swing timers stay off in a healing or casting spec, and all of them start off when another add-on
   draws its own.
