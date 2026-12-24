@@ -2,7 +2,13 @@
 # (Actions, "The shared line on real machines", Run workflow). It publishes nothing. No game is installed on these computers:
 # it proves the installer, not the add-on in play.
 name: The shared line on real machines
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      which:
+        description: Which lines
+        type: choice
+        options: [the files in this repository, the lines online]
 permissions:
   contents: read
 jobs:
@@ -12,7 +18,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: sw_vers && uname -m && /bin/bash --version | head -n 1
-      - run: python3 -B share/test_share.py --only mac --bash /bin/bash --usual-place
+      - if: inputs.which != 'the lines online'
+        run: python3 -B share/test_share.py --only mac --bash /bin/bash --usual-place
+      - if: inputs.which == 'the lines online'
+        run: python3 -B share/test_online.py --no-game-here
   windows:
     runs-on: windows-latest
     timeout-minutes: 20
@@ -26,5 +35,9 @@ jobs:
       - run: ver
         shell: cmd
       # from cmd, so that 5.1 starts as it does from the Start menu; Restricted is how a new Windows is set
-      - run: python -B share\test_share.py --only win --pwsh "${{ matrix.powershell }} -ExecutionPolicy Restricted" --at "C:\Program Files (x86)" --usual-place
+      - if: inputs.which != 'the lines online'
+        run: python -B share\test_share.py --only win --pwsh "${{ matrix.powershell }} -ExecutionPolicy Restricted" --at "C:\Program Files (x86)" --usual-place
+        shell: cmd
+      - if: inputs.which == 'the lines online'
+        run: python -B share\test_online.py --no-game-here --pwsh "${{ matrix.powershell }} -ExecutionPolicy Restricted"
         shell: cmd

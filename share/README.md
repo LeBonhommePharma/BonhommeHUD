@@ -1,6 +1,6 @@
 # The line you can give to somebody else
 
-This folder makes the short line that installs or updates BonhommeHUD on anybody's computer. **Nothing here is online**, so no line below works yet.
+This folder makes the short line that installs or updates BonhommeHUD on anybody's computer. It is online since Dec 24, 2026.
 
 What to give is one link, `thebonhomme.com/bhud`. Its page shows the line for the computer it is opened on, with a Copy button. The game has to
 be closed.
@@ -36,6 +36,8 @@ DONE, or STOP and why: the game is open, the download is not whole, the game is 
 - `build.py OUT`: writes the six files that go online (`index.html`, `mac`, `win`, `latest.txt`, the zip under two names) into a folder. It
   publishes nothing. It leaves out `PlanData.lua` (made-up prices, for the tests) and stops while the add-on cannot run without it.
 - `READ-ME.txt`: goes in the zip.
+- `test_online.py`: types the page's own lines, from the address it is online at, on a made-up game. Only for a computer without the game:
+  `machines.yml` runs it at GitHub.
 - `test_share.py`: builds, serves the folder on this computer and runs the real lines on made-up games. `--bash PATH` and `--pwsh COMMAND`
   for another bash or PowerShell. Part of `tests/run.sh`.
 - `machines.yml`: the same test on a real Mac and a real Windows PC at GitHub, started by hand. It is
