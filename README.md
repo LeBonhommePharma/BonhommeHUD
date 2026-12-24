@@ -35,6 +35,11 @@ BonhommeHUD is made and played on a Mac. It has not been tried in the game on Wi
    first. Your settings are kept elsewhere.
 4. Start the game. BonhommeHUD is in the AddOns list on the character screen.
 
+### Remove it
+
+First type `/bhud revert` twice in the game, or your own health and mana bar stays on the screen: the game keeps that switch itself. Then close the
+game and delete the BonhommeHUD folder.
+
 ## What it does
 
 Part of it works on the game's own interface, and part of it needs ElvUI. ElvUI comes from its own authors, and none of its code is in here.
@@ -43,6 +48,9 @@ Part of it works on the game's own interface, and part of it needs ElvUI. ElvUI 
 
 These are on from the first login, with ElvUI or without.
 
+- **Your bars around your character,** following your zoom: health and mana, cast bar and swing or wand timer under your feet, what is on you to their
+  left, the cooldown icons to their right. A row that you placed in Edit Mode stays where it is. `/bhud around off` puts everything back where it was.
+  If you had BonhommeHUD before it could do this, nothing moves until you type `/bhud around on`. Not yet seen in the game, only in the checks below.
 - **Swing timers** for warriors, rogues, paladins, shamans, druids and hunters, and a **shot or wand timer** for hunters, priests, mages and warlocks.
   They take the place of the game's own. The swing timers stay off in a healing or casting spec, and all of them start off when another add-on
   draws its own.
@@ -69,8 +77,7 @@ The last two change the ElvUI profile you use, and `off` in place of `on` puts b
 
 ### Only on the author's own screen
 
-In the author's game the health bar, the cast bar and the swing timers stand together under the character, with its buffs and debuffs beside them. That
-layout was made for one 4K screen and hangs on ElvUI profiles that are not in here, so it stays off for anybody else.
+The commands that switch between screens (`/bhud mac`, `s8`, `desk` and `tv`) need the author's ElvUI profiles, which are not in here.
 
 `/bhud help` lists every command in the game, `/bhud check` says what loaded, and [docs/WOW_UI_COMMANDS.md](docs/WOW_UI_COMMANDS.md) is the full page.
 With [Polestar](https://github.com/fitzforge/polestar), the levelling guide by its own authors, `/bhud polestar` says what the two do together.
@@ -78,8 +85,9 @@ With [Polestar](https://github.com/fitzforge/polestar), the levelling guide by i
 ## What it changes by itself
 
 From the first login it sets some of the game's own settings: nameplates, targeting, mouseover casting, combat text, the damage meter and the cooldown
-icons. It sets them again at every login and change of zone, so changing one of them in the game's options does not last. `/bhud revert`, typed twice
-within 15 seconds, puts back what was there, and nothing is set again until `/bhud apply`.
+icons. It sets them again at every login and change of zone, so changing one of them in the game's options does not last. For somebody new it also
+moves the bars and icons around the character. `/bhud revert`, typed twice within 15 seconds, puts back what was there, and nothing is set again
+until `/bhud apply`.
 
 A shortcut that is already yours is left alone, and `/bhud keys off` gives all of them back. It keeps a record of your characters in the game's own
 saved settings on your computer and sends it nowhere.

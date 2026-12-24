@@ -1,0 +1,848 @@
+{
+ "what": "Places and sizes of what BonhommeHUD 1.38.0 moves or draws around the character with /bhud around on, against the stock layout. A drawing aid.",
+ "source": "Computed from the stand-in screen of tests/test_bonhommehud_around.py. NOT measured in the running game.",
+ "units": "shares of the screen: left and top edge from the top left corner, width and height",
+ "camera": "15 yards, outdoors",
+ "character": "a warrior with two weapons, in the middle of a cast, without ElvUI; the head is taken to be in the middle of the screen",
+ "notes": [
+  "Same shape and same interface scale give the same shares, so 1080p, 1440p and 4K are equal on purpose.",
+  "stock: the game hides your own health and mana bar in a new game; the place given is where it stands once switched on.",
+  "stock: the swing timers and the row of buffs and debuffs are left out: the stand-in has no place for the game's own.",
+  "The cooldown rows are as wide as the icons they hold; 310, 190 and 130 units are the stand-in's sizes, not a reading of a class.",
+  "The buff row is given at its longest, ten icons; it grows from the bar to the left."
+ ],
+ "screens": [
+  {
+   "screen": "1080p",
+   "pixels": [
+    1920,
+    1080
+   ],
+   "interface_scale": "the game's own choice",
+   "units_high": 768,
+   "feet_top_share": 0.6215,
+   "stock": {
+    "own_health": {
+     "left": 0.1265,
+     "top": 0.4609,
+     "width": 0.1465,
+     "height": 0.0195
+    },
+    "own_mana": {
+     "left": 0.1265,
+     "top": 0.4857,
+     "width": 0.1465,
+     "height": 0.0195
+    },
+    "cast_bar": {
+     "left": 0.4238,
+     "top": 0.7708,
+     "width": 0.1523,
+     "height": 0.0143
+    },
+    "cooldowns_large": {
+     "left": 0.3865,
+     "top": 0.6484,
+     "width": 0.2271,
+     "height": 0.0651
+    },
+    "cooldowns_small": {
+     "left": 0.4304,
+     "top": 0.7201,
+     "width": 0.1392,
+     "height": 0.0391
+    },
+    "cooldowns_timed": {
+     "left": 0.4524,
+     "top": 0.5898,
+     "width": 0.0952,
+     "height": 0.0521
+    }
+   },
+   "1.38.0": {
+    "own_health": {
+     "left": 0.4276,
+     "top": 0.6285,
+     "width": 0.1448,
+     "height": 0.0193
+    },
+    "own_mana": {
+     "left": 0.4276,
+     "top": 0.6529,
+     "width": 0.1448,
+     "height": 0.0193
+    },
+    "cast_bar": {
+     "left": 0.4276,
+     "top": 0.6801,
+     "width": 0.1448,
+     "height": 0.0143
+    },
+    "cooldowns_large": {
+     "left": 0.5751,
+     "top": 0.6285,
+     "width": 0.1377,
+     "height": 0.0395
+    },
+    "cooldowns_small": {
+     "left": 0.5751,
+     "top": 0.6695,
+     "width": 0.0844,
+     "height": 0.0237
+    },
+    "cooldowns_timed": {
+     "left": 0.5751,
+     "top": 0.5953,
+     "width": 0.0577,
+     "height": 0.0316
+    },
+    "swing_main_hand": {
+     "left": 0.4269,
+     "top": 0.7126,
+     "width": 0.1463,
+     "height": 0.0208
+    },
+    "swing_off_hand": {
+     "left": 0.4269,
+     "top": 0.736,
+     "width": 0.1463,
+     "height": 0.0208
+    },
+    "buffs_and_debuffs_when_full": {
+     "left": 0.2984,
+     "top": 0.6402,
+     "width": 0.1266,
+     "height": 0.0203
+    }
+   }
+  },
+  {
+   "screen": "1080p",
+   "pixels": [
+    1920,
+    1080
+   ],
+   "interface_scale": "the smallest on the slider",
+   "units_high": 1200,
+   "feet_top_share": 0.6215,
+   "stock": {
+    "own_health": {
+     "left": 0.2609,
+     "top": 0.655,
+     "width": 0.0938,
+     "height": 0.0125
+    },
+    "own_mana": {
+     "left": 0.2609,
+     "top": 0.6708,
+     "width": 0.0938,
+     "height": 0.0125
+    },
+    "cast_bar": {
+     "left": 0.4512,
+     "top": 0.8533,
+     "width": 0.0975,
+     "height": 0.0092
+    },
+    "cooldowns_large": {
+     "left": 0.4273,
+     "top": 0.775,
+     "width": 0.1453,
+     "height": 0.0417
+    },
+    "cooldowns_small": {
+     "left": 0.4555,
+     "top": 0.8208,
+     "width": 0.0891,
+     "height": 0.025
+    },
+    "cooldowns_timed": {
+     "left": 0.4695,
+     "top": 0.7375,
+     "width": 0.0609,
+     "height": 0.0333
+    }
+   },
+   "1.38.0": {
+    "own_health": {
+     "left": 0.4537,
+     "top": 0.6285,
+     "width": 0.0927,
+     "height": 0.0124
+    },
+    "own_mana": {
+     "left": 0.4537,
+     "top": 0.6441,
+     "width": 0.0927,
+     "height": 0.0124
+    },
+    "cast_bar": {
+     "left": 0.4537,
+     "top": 0.6615,
+     "width": 0.0927,
+     "height": 0.0092
+    },
+    "cooldowns_large": {
+     "left": 0.548,
+     "top": 0.6285,
+     "width": 0.0881,
+     "height": 0.0253
+    },
+    "cooldowns_small": {
+     "left": 0.548,
+     "top": 0.6548,
+     "width": 0.054,
+     "height": 0.0152
+    },
+    "cooldowns_timed": {
+     "left": 0.548,
+     "top": 0.6072,
+     "width": 0.037,
+     "height": 0.0202
+    },
+    "swing_main_hand": {
+     "left": 0.4532,
+     "top": 0.6823,
+     "width": 0.0936,
+     "height": 0.0133
+    },
+    "swing_off_hand": {
+     "left": 0.4532,
+     "top": 0.6973,
+     "width": 0.0936,
+     "height": 0.0133
+    },
+    "buffs_and_debuffs_when_full": {
+     "left": 0.3637,
+     "top": 0.6354,
+     "width": 0.0881,
+     "height": 0.0141
+    }
+   }
+  },
+  {
+   "screen": "1440p",
+   "pixels": [
+    2560,
+    1440
+   ],
+   "interface_scale": "the game's own choice",
+   "units_high": 768,
+   "feet_top_share": 0.6215,
+   "stock": {
+    "own_health": {
+     "left": 0.1265,
+     "top": 0.4609,
+     "width": 0.1465,
+     "height": 0.0195
+    },
+    "own_mana": {
+     "left": 0.1265,
+     "top": 0.4857,
+     "width": 0.1465,
+     "height": 0.0195
+    },
+    "cast_bar": {
+     "left": 0.4238,
+     "top": 0.7708,
+     "width": 0.1523,
+     "height": 0.0143
+    },
+    "cooldowns_large": {
+     "left": 0.3865,
+     "top": 0.6484,
+     "width": 0.2271,
+     "height": 0.0651
+    },
+    "cooldowns_small": {
+     "left": 0.4304,
+     "top": 0.7201,
+     "width": 0.1392,
+     "height": 0.0391
+    },
+    "cooldowns_timed": {
+     "left": 0.4524,
+     "top": 0.5898,
+     "width": 0.0952,
+     "height": 0.0521
+    }
+   },
+   "1.38.0": {
+    "own_health": {
+     "left": 0.4276,
+     "top": 0.6285,
+     "width": 0.1448,
+     "height": 0.0193
+    },
+    "own_mana": {
+     "left": 0.4276,
+     "top": 0.6529,
+     "width": 0.1448,
+     "height": 0.0193
+    },
+    "cast_bar": {
+     "left": 0.4276,
+     "top": 0.6801,
+     "width": 0.1448,
+     "height": 0.0143
+    },
+    "cooldowns_large": {
+     "left": 0.5751,
+     "top": 0.6285,
+     "width": 0.1377,
+     "height": 0.0395
+    },
+    "cooldowns_small": {
+     "left": 0.5751,
+     "top": 0.6695,
+     "width": 0.0844,
+     "height": 0.0237
+    },
+    "cooldowns_timed": {
+     "left": 0.5751,
+     "top": 0.5953,
+     "width": 0.0577,
+     "height": 0.0316
+    },
+    "swing_main_hand": {
+     "left": 0.4269,
+     "top": 0.7126,
+     "width": 0.1463,
+     "height": 0.0208
+    },
+    "swing_off_hand": {
+     "left": 0.4269,
+     "top": 0.736,
+     "width": 0.1463,
+     "height": 0.0208
+    },
+    "buffs_and_debuffs_when_full": {
+     "left": 0.2984,
+     "top": 0.6402,
+     "width": 0.1266,
+     "height": 0.0203
+    }
+   }
+  },
+  {
+   "screen": "1440p",
+   "pixels": [
+    2560,
+    1440
+   ],
+   "interface_scale": "the smallest on the slider",
+   "units_high": 1200,
+   "feet_top_share": 0.6215,
+   "stock": {
+    "own_health": {
+     "left": 0.2609,
+     "top": 0.655,
+     "width": 0.0938,
+     "height": 0.0125
+    },
+    "own_mana": {
+     "left": 0.2609,
+     "top": 0.6708,
+     "width": 0.0938,
+     "height": 0.0125
+    },
+    "cast_bar": {
+     "left": 0.4512,
+     "top": 0.8533,
+     "width": 0.0975,
+     "height": 0.0092
+    },
+    "cooldowns_large": {
+     "left": 0.4273,
+     "top": 0.775,
+     "width": 0.1453,
+     "height": 0.0417
+    },
+    "cooldowns_small": {
+     "left": 0.4555,
+     "top": 0.8208,
+     "width": 0.0891,
+     "height": 0.025
+    },
+    "cooldowns_timed": {
+     "left": 0.4695,
+     "top": 0.7375,
+     "width": 0.0609,
+     "height": 0.0333
+    }
+   },
+   "1.38.0": {
+    "own_health": {
+     "left": 0.4537,
+     "top": 0.6285,
+     "width": 0.0927,
+     "height": 0.0124
+    },
+    "own_mana": {
+     "left": 0.4537,
+     "top": 0.6441,
+     "width": 0.0927,
+     "height": 0.0124
+    },
+    "cast_bar": {
+     "left": 0.4537,
+     "top": 0.6615,
+     "width": 0.0927,
+     "height": 0.0092
+    },
+    "cooldowns_large": {
+     "left": 0.548,
+     "top": 0.6285,
+     "width": 0.0881,
+     "height": 0.0253
+    },
+    "cooldowns_small": {
+     "left": 0.548,
+     "top": 0.6548,
+     "width": 0.054,
+     "height": 0.0152
+    },
+    "cooldowns_timed": {
+     "left": 0.548,
+     "top": 0.6072,
+     "width": 0.037,
+     "height": 0.0202
+    },
+    "swing_main_hand": {
+     "left": 0.4532,
+     "top": 0.6823,
+     "width": 0.0936,
+     "height": 0.0133
+    },
+    "swing_off_hand": {
+     "left": 0.4532,
+     "top": 0.6973,
+     "width": 0.0936,
+     "height": 0.0133
+    },
+    "buffs_and_debuffs_when_full": {
+     "left": 0.3637,
+     "top": 0.6354,
+     "width": 0.0881,
+     "height": 0.0141
+    }
+   }
+  },
+  {
+   "screen": "4K",
+   "pixels": [
+    3840,
+    2160
+   ],
+   "interface_scale": "the game's own choice",
+   "units_high": 768,
+   "feet_top_share": 0.6215,
+   "stock": {
+    "own_health": {
+     "left": 0.1265,
+     "top": 0.4609,
+     "width": 0.1465,
+     "height": 0.0195
+    },
+    "own_mana": {
+     "left": 0.1265,
+     "top": 0.4857,
+     "width": 0.1465,
+     "height": 0.0195
+    },
+    "cast_bar": {
+     "left": 0.4238,
+     "top": 0.7708,
+     "width": 0.1523,
+     "height": 0.0143
+    },
+    "cooldowns_large": {
+     "left": 0.3865,
+     "top": 0.6484,
+     "width": 0.2271,
+     "height": 0.0651
+    },
+    "cooldowns_small": {
+     "left": 0.4304,
+     "top": 0.7201,
+     "width": 0.1392,
+     "height": 0.0391
+    },
+    "cooldowns_timed": {
+     "left": 0.4524,
+     "top": 0.5898,
+     "width": 0.0952,
+     "height": 0.0521
+    }
+   },
+   "1.38.0": {
+    "own_health": {
+     "left": 0.4276,
+     "top": 0.6285,
+     "width": 0.1448,
+     "height": 0.0193
+    },
+    "own_mana": {
+     "left": 0.4276,
+     "top": 0.6529,
+     "width": 0.1448,
+     "height": 0.0193
+    },
+    "cast_bar": {
+     "left": 0.4276,
+     "top": 0.6801,
+     "width": 0.1448,
+     "height": 0.0143
+    },
+    "cooldowns_large": {
+     "left": 0.5751,
+     "top": 0.6285,
+     "width": 0.1377,
+     "height": 0.0395
+    },
+    "cooldowns_small": {
+     "left": 0.5751,
+     "top": 0.6695,
+     "width": 0.0844,
+     "height": 0.0237
+    },
+    "cooldowns_timed": {
+     "left": 0.5751,
+     "top": 0.5953,
+     "width": 0.0577,
+     "height": 0.0316
+    },
+    "swing_main_hand": {
+     "left": 0.4269,
+     "top": 0.7126,
+     "width": 0.1463,
+     "height": 0.0208
+    },
+    "swing_off_hand": {
+     "left": 0.4269,
+     "top": 0.736,
+     "width": 0.1463,
+     "height": 0.0208
+    },
+    "buffs_and_debuffs_when_full": {
+     "left": 0.2984,
+     "top": 0.6402,
+     "width": 0.1266,
+     "height": 0.0203
+    }
+   }
+  },
+  {
+   "screen": "4K",
+   "pixels": [
+    3840,
+    2160
+   ],
+   "interface_scale": "the smallest on the slider",
+   "units_high": 1200,
+   "feet_top_share": 0.6215,
+   "stock": {
+    "own_health": {
+     "left": 0.2609,
+     "top": 0.655,
+     "width": 0.0938,
+     "height": 0.0125
+    },
+    "own_mana": {
+     "left": 0.2609,
+     "top": 0.6708,
+     "width": 0.0938,
+     "height": 0.0125
+    },
+    "cast_bar": {
+     "left": 0.4512,
+     "top": 0.8533,
+     "width": 0.0975,
+     "height": 0.0092
+    },
+    "cooldowns_large": {
+     "left": 0.4273,
+     "top": 0.775,
+     "width": 0.1453,
+     "height": 0.0417
+    },
+    "cooldowns_small": {
+     "left": 0.4555,
+     "top": 0.8208,
+     "width": 0.0891,
+     "height": 0.025
+    },
+    "cooldowns_timed": {
+     "left": 0.4695,
+     "top": 0.7375,
+     "width": 0.0609,
+     "height": 0.0333
+    }
+   },
+   "1.38.0": {
+    "own_health": {
+     "left": 0.4537,
+     "top": 0.6285,
+     "width": 0.0927,
+     "height": 0.0124
+    },
+    "own_mana": {
+     "left": 0.4537,
+     "top": 0.6441,
+     "width": 0.0927,
+     "height": 0.0124
+    },
+    "cast_bar": {
+     "left": 0.4537,
+     "top": 0.6615,
+     "width": 0.0927,
+     "height": 0.0092
+    },
+    "cooldowns_large": {
+     "left": 0.548,
+     "top": 0.6285,
+     "width": 0.0881,
+     "height": 0.0253
+    },
+    "cooldowns_small": {
+     "left": 0.548,
+     "top": 0.6548,
+     "width": 0.054,
+     "height": 0.0152
+    },
+    "cooldowns_timed": {
+     "left": 0.548,
+     "top": 0.6072,
+     "width": 0.037,
+     "height": 0.0202
+    },
+    "swing_main_hand": {
+     "left": 0.4532,
+     "top": 0.6823,
+     "width": 0.0936,
+     "height": 0.0133
+    },
+    "swing_off_hand": {
+     "left": 0.4532,
+     "top": 0.6973,
+     "width": 0.0936,
+     "height": 0.0133
+    },
+    "buffs_and_debuffs_when_full": {
+     "left": 0.3637,
+     "top": 0.6354,
+     "width": 0.0881,
+     "height": 0.0141
+    }
+   }
+  },
+  {
+   "screen": "3440 x 1440",
+   "pixels": [
+    3440,
+    1440
+   ],
+   "interface_scale": "the game's own choice",
+   "units_high": 768,
+   "feet_top_share": 0.6215,
+   "stock": {
+    "own_health": {
+     "left": 0.222,
+     "top": 0.4609,
+     "width": 0.109,
+     "height": 0.0195
+    },
+    "own_mana": {
+     "left": 0.222,
+     "top": 0.4857,
+     "width": 0.109,
+     "height": 0.0195
+    },
+    "cast_bar": {
+     "left": 0.4433,
+     "top": 0.7708,
+     "width": 0.1134,
+     "height": 0.0143
+    },
+    "cooldowns_large": {
+     "left": 0.4155,
+     "top": 0.6484,
+     "width": 0.169,
+     "height": 0.0651
+    },
+    "cooldowns_small": {
+     "left": 0.4482,
+     "top": 0.7201,
+     "width": 0.1036,
+     "height": 0.0391
+    },
+    "cooldowns_timed": {
+     "left": 0.4646,
+     "top": 0.5898,
+     "width": 0.0709,
+     "height": 0.0521
+    }
+   },
+   "1.38.0": {
+    "own_health": {
+     "left": 0.4461,
+     "top": 0.6285,
+     "width": 0.1078,
+     "height": 0.0193
+    },
+    "own_mana": {
+     "left": 0.4461,
+     "top": 0.6529,
+     "width": 0.1078,
+     "height": 0.0193
+    },
+    "cast_bar": {
+     "left": 0.4461,
+     "top": 0.6801,
+     "width": 0.1078,
+     "height": 0.0143
+    },
+    "cooldowns_large": {
+     "left": 0.5559,
+     "top": 0.6285,
+     "width": 0.1025,
+     "height": 0.0395
+    },
+    "cooldowns_small": {
+     "left": 0.5559,
+     "top": 0.6695,
+     "width": 0.0628,
+     "height": 0.0237
+    },
+    "cooldowns_timed": {
+     "left": 0.5559,
+     "top": 0.5953,
+     "width": 0.043,
+     "height": 0.0316
+    },
+    "swing_main_hand": {
+     "left": 0.4456,
+     "top": 0.7126,
+     "width": 0.1089,
+     "height": 0.0208
+    },
+    "swing_off_hand": {
+     "left": 0.4456,
+     "top": 0.736,
+     "width": 0.1089,
+     "height": 0.0208
+    },
+    "buffs_and_debuffs_when_full": {
+     "left": 0.3415,
+     "top": 0.6393,
+     "width": 0.1025,
+     "height": 0.0221
+    }
+   }
+  },
+  {
+   "screen": "3440 x 1440",
+   "pixels": [
+    3440,
+    1440
+   ],
+   "interface_scale": "the smallest on the slider",
+   "units_high": 1200,
+   "feet_top_share": 0.6215,
+   "stock": {
+    "own_health": {
+     "left": 0.3221,
+     "top": 0.655,
+     "width": 0.0698,
+     "height": 0.0125
+    },
+    "own_mana": {
+     "left": 0.3221,
+     "top": 0.6708,
+     "width": 0.0698,
+     "height": 0.0125
+    },
+    "cast_bar": {
+     "left": 0.4637,
+     "top": 0.8533,
+     "width": 0.0726,
+     "height": 0.0092
+    },
+    "cooldowns_large": {
+     "left": 0.4459,
+     "top": 0.775,
+     "width": 0.1081,
+     "height": 0.0417
+    },
+    "cooldowns_small": {
+     "left": 0.4669,
+     "top": 0.8208,
+     "width": 0.0663,
+     "height": 0.025
+    },
+    "cooldowns_timed": {
+     "left": 0.4773,
+     "top": 0.7375,
+     "width": 0.0453,
+     "height": 0.0333
+    }
+   },
+   "1.38.0": {
+    "own_health": {
+     "left": 0.4655,
+     "top": 0.6285,
+     "width": 0.069,
+     "height": 0.0124
+    },
+    "own_mana": {
+     "left": 0.4655,
+     "top": 0.6441,
+     "width": 0.069,
+     "height": 0.0124
+    },
+    "cast_bar": {
+     "left": 0.4655,
+     "top": 0.6615,
+     "width": 0.069,
+     "height": 0.0092
+    },
+    "cooldowns_large": {
+     "left": 0.5358,
+     "top": 0.6285,
+     "width": 0.0656,
+     "height": 0.0253
+    },
+    "cooldowns_small": {
+     "left": 0.5358,
+     "top": 0.6548,
+     "width": 0.0402,
+     "height": 0.0152
+    },
+    "cooldowns_timed": {
+     "left": 0.5358,
+     "top": 0.6072,
+     "width": 0.0275,
+     "height": 0.0202
+    },
+    "swing_main_hand": {
+     "left": 0.4652,
+     "top": 0.6823,
+     "width": 0.0697,
+     "height": 0.0133
+    },
+    "swing_off_hand": {
+     "left": 0.4652,
+     "top": 0.6973,
+     "width": 0.0697,
+     "height": 0.0133
+    },
+    "buffs_and_debuffs_when_full": {
+     "left": 0.3986,
+     "top": 0.6354,
+     "width": 0.0656,
+     "height": 0.0141
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "/bhud bless": [
+  "blessings you have: Might, Wisdom, Kings (kept up, one from you on each player); on demand: Freedom, Protection",
+  "Bless key, next press: Wisdom on Jaina (under your cursor).",
+  "Order: the ally under your cursor (body, party or raid frame), else your friendly target, else the next one in your group without a blessing from you, you first, else you.",
+  "Who gets what: you Might; warriors, rogues, hunters and anyone on rage or energy Might; everyone else Wisdom."
+ ],
+ "/bhud prices mageroyal": [
+  "Mageroyal:",
+  "Auction house, just now: 2s 30c (100 for sale)",
+  "Usually, over 30 other days: 2s 15c (2s to 2s 29c)",
+  "Dearer on: 0 of those 30 days",
+  "Last time, Jan 11: 2s 29c"
+ ],
+ "/bhud keys": [
+  "console keys: 63 of 64 on. Hearthstone Ctrl+Shift+H.",
+  "In a fight. healing potion: Healing Potion; healthstone: none; mana potion: none; bandage: none; swiftness potion: none; free action potion: none; bomb: none; poison cure: none; other potion: none.",
+  "Already yours, left alone: Ctrl+Shift+A (TOGGLEWORLDMAP)."
+ ]
+}

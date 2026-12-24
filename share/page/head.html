@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BonhommeHUD for World of Warcraft: Forever</title>
+<meta name="description" content="A free heads-up display for World of Warcraft: Forever. One line installs it on a Mac or a Windows PC, and the same line updates it.">
+<link rel="canonical" href="https://thebonhomme.com/bhud/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://thebonhomme.com/bhud/">
+<meta property="og:title" content="BonhommeHUD: Look less. Live longer.">
+<meta property="og:description" content="A free heads-up display for World of Warcraft: Forever. One line installs it.">
+<meta property="og:image" content="https://thebonhomme.com/bhud/art/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Look less. Live longer. Your health, mana, buffs and cooldowns stand under your character.">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" type="image/svg+xml" href="/assets/brand/bonhomme-favicon.svg">
+<script>
+(function () {
+  document.documentElement.classList.add('js');
+  var t; try { t = localStorage.getItem('lbp-theme'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/space-grotesk-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/theme.css">
+<style>
+@@STYLE@@</style>
+</head>

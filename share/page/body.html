@@ -1,0 +1,149 @@
+<div class="film" id="film" data-ch="0">
+<header class="top">
+  <a class="brand" href="/"><img class="on-dark" src="/assets/brand/bonhomme-mark.svg" alt="" width="43" height="32"><img class="on-light" src="/assets/brand/bonhomme-mark-light.svg" alt="" width="43" height="32"><span>Le Bonhomme Pharma</span></a>
+  <a class="get" href="#install">Install</a>
+  @@TOGGLE@@
+</header>
+
+<main class="reel">
+  <section class="open">
+    <h1><span class="name-of">BonhommeHUD</span> <span class="take"><span>Look less.</span> <span>Live longer.</span></span></h1>
+    <p class="what">A free heads&#8209;up display for World of&nbsp;Warcraft:&nbsp;Forever.</p>
+    <div class="install" id="install">
+      <p id="phone" hidden>Open this page on the computer that has the game.</p>
+      <section class="way" id="mac" aria-label="On a Mac">
+        <div class="line"><code>curl -fsSL https://thebonhomme.com/bhud/mac | bash</code><button class="copy" type="button" hidden>Copy</button></div>
+        <p class="how">Close the game, paste this in <strong>Terminal</strong>, press Return.</p>
+      </section>
+      <section class="way" id="win" aria-label="On Windows">
+        <div class="line"><code>irm https://thebonhomme.com/bhud/win | iex</code><button class="copy" type="button" hidden>Copy</button></div>
+        <p class="how">Close the game, paste this in <strong>PowerShell</strong>, press Enter.</p>
+      </section>
+      <button class="quiet-btn" type="button" id="other" hidden></button>
+    </div>
+  </section>
+
+  <section class="ch" id="run" data-n="1"><div class="say">
+    <h2>Know who to run from.</h2>
+    <p class="yes">The level wears the colour of the fight. A red skull means run.</p>
+    <p class="no">ElvUI, out of the box, paints a level it can&#8217;t read the same grey as an easy kill.</p>
+    <div class="do js-only">
+      <p class="verdict"><span id="verdict"></span><span id="who"></span></p>
+      <div class="levels"><div class="ticks" id="ticks" aria-hidden="true"></div><input type="range" id="level" min="1" max="60" value="60" aria-label="Level of the player who walks up"></div>
+      <p id="greys"></p>
+    </div>
+    <p class="needs">You are level 18. Needs ElvUI.</p>
+  </div></section>
+
+  <section class="ch" id="hits" data-n="2"><div class="say">
+    <h2>Know what&#8217;s killing you.</h2>
+    <p class="yes">Every hit wears the colour of its school. A heal is always mint.</p>
+    <p class="no">The game keeps this text off. Turned on, it paints every spell the same purple.</p>
+    <div class="do js-only schools" id="schools" role="group" aria-label="Take a hit"></div>
+    <p class="needs">Works without ElvUI.</p>
+  </div></section>
+
+  <section class="ch" id="drink" data-n="3"><div class="say">
+    <h2>Know what to drink.</h2>
+    <p class="yes">One key holds the strongest potion you carry.</p>
+    <p class="no">A button holds one potion. When it runs out, the better ones stay in your bag.</p>
+    <div class="do js-only">
+      <button class="key" type="button" id="potion"><span class="icon" style="--k:var(--run)"><svg aria-hidden="true"><use href="#flask"/></svg></span><span><span id="potion-now"></span><small id="potion-next"></small></span></button>
+      <ul class="bag" id="bag"></ul>
+    </div>
+    <p class="needs">Works without ElvUI, in the English game.</p>
+  </div></section>
+
+  <section class="ch" id="bless" data-n="4"><div class="say">
+    <h2>Know who to bless.</h2>
+    <p class="yes">A faded icon marks the friend without your blessing. One key goes round the group.</p>
+    <p class="no">The game shows the blessings a friend has, never the one that&#8217;s missing.</p>
+    <div class="do js-only">
+      <button class="key" type="button" id="blessing"><span class="icon" style="--k:var(--paladin)"><svg aria-hidden="true"><use id="bless-icon" href="#might"/></svg></span><span><span id="bless-now"></span><small id="bless-next"></small></span></button>
+    </div>
+    <p class="needs">For paladins, between fights, in the English game. The icon needs ElvUI. Tested, not yet seen in the game.</p>
+  </div></section>
+</main>
+
+<div class="stage" id="stage" role="region" aria-label="A drawing of the game screen, to play with">
+  <div class="world n" aria-hidden="true"></div><div class="world d" aria-hidden="true"></div>
+  <div class="veil top-v" aria-hidden="true"></div><div class="veil side" aria-hidden="true"></div><div class="veil low" aria-hidden="true"></div>
+  <div aria-hidden="true">
+    <svg class="gaze" id="gaze"><path/></svg>
+    <div class="at them" id="them">
+      <div class="body"><svg><use href="#pill"/></svg><svg class="grass"><use href="#blades"/></svg></div>
+      <div class="plate"><span class="name t" id="foe-name">Some Druid</span><span class="bar"><i></i></span>
+        <span class="lv game" style="--k:var(--run)"><svg><use href="#skull"/></svg></span>
+        <span class="lv big" id="lv-big"><svg><use href="#skull"/></svg><span class="t">??</span></span>
+        <span class="lv elv" id="lv-elv"><span class="t">??</span></span></div>
+    </div>
+    <div class="at me friends" id="friends"></div>
+    <div class="at me" id="me">
+      <div class="body"><svg><use href="#pill"/></svg><svg class="grass"><use href="#blades"/></svg></div>
+      <div class="miss"><span class="icon" style="--k:var(--paladin)"><svg><use href="#might"/></svg></span></div>
+      <div class="hits" id="hits-box"></div>
+    </div>
+    <div class="at own" id="own"><span class="bar hp"><i id="hp" style="--v:.71"></i><span class="t l" id="hp-share">71%</span><span class="t r" id="hp-now">621</span></span><span class="bar mp"><i style="--v:.82"></i><span class="t l">82%</span><span class="t r">729</span></span></div>
+    <div class="at icons buffs" id="buffs"><span class="icon" style="--k:var(--gold)"><svg><use href="#shield"/></svg><span class="t" id="buff-t">24</span></span><span class="icon bad" style="--k:var(--grey);--kind:var(--warlock)"><svg><use href="#moon"/></svg><span class="t" id="bad-t">9</span></span></div>
+    <div class="at icons cds" id="cds"><span class="big"><span class="icon" style="--k:var(--warlock)"><svg><use href="#eye"/></svg></span><span class="icon wait" id="cd" style="--k:var(--druid);--cd:.4"><svg><use href="#burst"/></svg><span class="t" id="cd-t">5</span></span><span class="icon" style="--k:var(--mint)"><svg><use href="#cross"/></svg></span></span><span class="small"><span class="icon" style="--k:var(--mana)"><svg><use href="#bolt"/></svg></span><span class="icon" style="--k:var(--paladin)"><svg><use href="#wing"/></svg></span><span class="icon" style="--k:var(--warrior)"><svg><use href="#shield"/></svg></span></span></div>
+    <div class="at under" id="under"><span class="bar"><i id="cast" style="--v:.6"></i><span class="t l" id="cast-name">Mind Blast</span></span></div>
+    <div class="at swing"><span class="bar"><i id="swing" style="--v:.35"></i><span class="t l" id="swing-name">Wand</span><span class="t r" id="swing-t">1.1</span></span></div>
+  </div>
+  <p class="eyes js-only"><b id="far">@@NEAR@@</b><span>screen widths for your eyes to travel</span></p>
+  <div class="foot">
+    <label class="sw"><input type="checkbox" role="switch" id="hud" checked aria-label="BonhommeHUD"><i></i><span class="state"><span class="yes">With BonhommeHUD</span><span class="no" id="without">The game alone</span><small><b id="far-too">@@NEAR@@</b> screen widths of eye travel</small></span></label>
+    <div class="row" id="you" role="radiogroup" aria-labelledby="you-label"><span class="lead js-only" id="you-label">You: <b id="you-name">Priest</b></span></div>
+    <div class="row" id="foe" role="radiogroup" aria-labelledby="foe-label"><span class="lead js-only" id="foe-label">Them: <b id="them-name">Druid</b></span></div>
+  </div>
+</div>
+</div>
+
+<section class="slides" id="slides" aria-labelledby="slides-h">
+  <div class="slides-top"><div><h2 id="slides-h">Show a friend.</h2><p>Eight drawings. Open one to save it.</p></div><button type="button" class="arrow js-only" id="prev" aria-label="Earlier slides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="arrow js-only" id="next" aria-label="More slides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <ul class="strip" id="strip" tabindex="0" aria-label="Eight slides, scroll sideways">
+@@SLIDES@@  </ul>
+</section>
+
+<div class="rest">
+  <section class="ask" aria-labelledby="ask-h">
+    <div><h2 id="ask-h">Ask it.</h2>
+      <p>Type these in the game&#8217;s chat. The answers are the add&#8209;on&#8217;s own words, from its tests.</p>
+      <div class="cmds js-only" id="cmds"></div></div>
+    <div class="chat" id="chat" aria-live="polite">@@ANSWER@@</div>
+  </section>
+
+  <section class="fine" aria-labelledby="fine-h">
+    <h2 id="fine-h">Before you paste it.</h2>
+    <details>
+      <summary>What it touches</summary>
+      <div><p>The line changes one folder, BonhommeHUD in the game&#8217;s AddOns, and keeps the copy it replaces. Your saved settings and your other add&#8209;ons stay as they are.</p>
+      <p>In the game, BonhommeHUD sets some of the game&#8217;s own settings at its first login: nameplates, targeting, combat text. <code>/bhud revert</code>, typed twice, puts them back. <code>/bhud help</code> lists what it does.</p>
+      <p>For a new player, your bars and icons also stand around your character from the first login. <code>/bhud around off</code> puts everything back where it was.</p></div>
+    </details>
+    <details>
+      <summary>How you know it worked</summary>
+      <div><p>The last lines say <strong>DONE</strong> when it worked. If they say <strong>STOP</strong>, they say why, and the add&#8209;on you had is untouched. The same line updates it.</p>
+      <p>BonhommeHUD is made and played on a Mac. It has not been tried in the game on Windows.</p></div>
+    </details>
+    <details>
+      <summary>Go back to the copy you had</summary>
+      <div><p>Close the game, then on a Mac:</p>
+      <div class="line"><code>curl -fsSL https://thebonhomme.com/bhud/mac | bash -s -- --undo</code><button class="copy" type="button" hidden>Copy</button></div>
+      <p>On Windows:</p>
+      <div class="line"><code>$env:BHUD_UNDO = 1; irm https://thebonhomme.com/bhud/win | iex</code><button class="copy" type="button" hidden>Copy</button></div></div>
+    </details>
+    <details>
+      <summary>Put it in by hand</summary>
+      <div><p>Close the game, download <a href="BonhommeHUD.zip">BonhommeHUD.zip</a> and unzip it. Put its BonhommeHUD folder into <code>World of Warcraft/_forever_/Interface/AddOns</code>. To update, delete the BonhommeHUD folder that is there first.</p></div>
+    </details>
+    <details>
+      <summary>Remove it</summary>
+      <div><p>First type <code>/bhud revert</code> twice in the game, or your own health and mana bar stays on the screen. Then close the game and delete the BonhommeHUD folder from <code>World of Warcraft/_forever_/Interface/AddOns</code>.</p></div>
+    </details>
+  </section>
+</div>
+<footer>
+  <p>Free, MIT licence. <a href="https://github.com/LeBonhommePharma/BonhommeHUD">Read the code</a>.</p>
+  <p>The game screen here is a drawing, and where the bars stand is worked out, not yet seen in the game. Eye travel is worked out for a 1080p screen, from you to your health, mana, cast bar, cooldowns and buffs. Not made or endorsed by Blizzard Entertainment.</p>
+</footer>
+<p id="said" class="vh" role="status" aria-live="polite"></p>

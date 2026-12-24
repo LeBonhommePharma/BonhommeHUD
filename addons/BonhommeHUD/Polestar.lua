@@ -41,7 +41,7 @@ ns = ns or {}
 local Bridge = {}
 ns.Polestar = Bridge
 
-local VERSION = "1.37.1"
+local VERSION = "1.39.0"
 Bridge.VERSION = VERSION           -- 1.16.0: /bhud check compares every file's version with the .toc's
 local SKIN_ID = "bonhomme"                 -- never changes: Polestar saves the choice under this id
 local WANT_API, WANT_SKIN_API = 1, 2

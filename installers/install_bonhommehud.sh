@@ -1,6 +1,6 @@
 #!/bin/bash
 # ===========================================================================
-#  install_bonhommehud.sh -- BonhommeHUD 1.37.1 installer for WoW Forever (macOS)
+#  install_bonhommehud.sh -- BonhommeHUD 1.39.0 installer for WoW Forever (macOS)
 #  bash 3.2 compatible (macOS /bin/bash).  DRY RUN BY DEFAULT.
 #
 #  USAGE
@@ -48,7 +48,7 @@ set -o pipefail
 umask 022
 export LC_ALL=C
 
-VERSION="1.37.1"
+VERSION="1.39.0"
 SELF="$0"
 DEFAULT_ROOT="/Applications/World of Warcraft/_forever_"
 BACKUP_BASE="${BH_BACKUP_DIR:-$HOME/WoW-backups/BonhommeHUD}"
@@ -149,7 +149,7 @@ ns = ns or {}
 local All = {}
 ns.All = All
 
-local VERSION = "1.37.1"
+local VERSION = "1.39.0"
 All.VERSION = VERSION
 All.EVENTS = { "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }     -- for /bhud check (the second only while a pass waits)
 local LOGIN_DELAY = 10
@@ -627,6 +627,247 @@ BH_PAYLOAD_END_0
 
 payload_1() {
 cat <<'BH_PAYLOAD_END_1'
+-- BonhommeHUD 1.38.0 (24 Dec 2026): Around.lua, your own bars under your character on any screen, with or without ElvUI. /bhud around.
+-- Through 1.37 they stood there on one 4K screen with the HUD's own ElvUI profile. Now one command does it for everybody:
+--   /bhud around on    your health and mana, your cast bar and your swing or wand bars under your character, what is on you beside them
+--   /bhud around off   everything back where it was
+-- It is on by itself from the first login of somebody new, whose computer has no settings of this addon yet, and one line says what moved
+-- and how to put it back. Who had the addon before keeps what they have: nothing moves before they type it, and one line says it is there.
+--
+-- WHERE THINGS GO is worked out from your own screen, once: at a login, and again when the screen, the interface scale or the game's
+-- Edit Mode layout changes. There is one rule for every screen and no list of screens:
+--   the feet       your character is a part of the picture, so how far they are under the middle goes with the picture's height (and
+--                  with the camera's angle, the setting cameraFov). Under.lua has that distance for one height; here it is scaled
+--   the sizes      are the game's own, in the interface scale you chose; Under.lua makes them smaller where the room is short
+--   the room       ends at the highest thing that stands under your character: every frame Edit Mode knows and every one ElvUI moves is
+--                  asked where it is. One so high that the bars could never pass above it is not counted
+--
+-- WHAT IT WRITES: the game's switch for your own bar (nameplateShowSelf, off in a new game), whose value from before is kept per
+-- character and put back. No ElvUI setting, no Edit Mode layout. What moves the frames is in Under.lua, Near.lua and Effects.lua.
+
+local _, ns = ...
+local A = { EVENTS = { "PLAYER_ENTERING_WORLD", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" } }
+ns.Around = A
+
+local CANVAS = 1440                    -- the height of the picture that the distances of Under.lua are for
+local FURTHEST = 39                    -- yards: the camera at its usual furthest, where the feet are nearest to the middle
+local CLEAR = 4                        -- between the bars and what stands under them
+local SWITCH = "nameplateShowSelf"
+local COMES = { "ExtraActionBarFrame", "ZoneAbilityFrame", "MainMenuBarVehicleLeaveButton" }          -- not there when the room is measured
+local OURS = { PersonalResourceDisplayFrame = true, PlayerCastingBarFrame = true, SwingTimerMainHandFrame = true, SwingTimerOffHandFrame = true, SwingTimerRangedFrame = true }
+
+local function call(f, ...)
+	if type(f) ~= "function" then return end
+	local ok, a, b, c, d = pcall(f, ...)
+	if ok then return a, b, c, d end
+end
+local function Secret(v) return type(issecretvalue) == "function" and call(issecretvalue, v) ~= false end
+local function Number(v) if not Secret(v) and type(v) == "number" and v == v then return v end end
+local function Core() return type(ns.Core) == "table" and ns.Core or {} end
+local function DB() local db = call(Core().DB) return type(db) == "table" and db or nil end
+local function Kit() return Core().S8Frames end
+local function Setting(name) return call(type(C_CVar) == "table" and C_CVar.GetCVar or rawget(_G, "GetCVar"), name) end
+
+function A.On() local db = DB() return db ~= nil and db.enabled ~= false and db.around == true end
+
+---- the screen ----
+
+-- left, right, top and bottom of a frame in the screen's units, from the middle of the screen, down is plus
+local function Rect(f)
+	if type(f) ~= "table" then return end
+	local x, y, w, h = call(f.GetRect, f)
+	x, y, w, h = Number(x), Number(y), Number(w), Number(h)
+	local mine, all = Number(call(f.GetEffectiveScale, f)), Number(call(UIParent.GetEffectiveScale, UIParent))
+	local W, H = Number(call(UIParent.GetWidth, UIParent)), Number(call(UIParent.GetHeight, UIParent))
+	if not (x and y and w and h and mine and all and W and H) or all <= 0 then return end
+	local k = mine / all
+	return x * k - W / 2, (x + w) * k - W / 2, H / 2 - (y + h) * k, H / 2 - y * k
+end
+
+-- how much farther apart things are in this picture than in the one the distances are for
+local function Factor()
+	local H, fov = Number(call(UIParent.GetHeight, UIParent)) or CANVAS, tonumber(Setting("cameraFov"))
+	return H / CANVAS * (fov and fov > 0 and fov < 180 and math.tan(math.rad(45)) / math.tan(math.rad(fov / 2)) or 1)
+end
+
+-- ElvUI keeps an empty frame for what may come (the button to leave a vehicle, a zone's button): only one with something in it counts
+local function Filled(f)
+	if type(f) ~= "table" or call(f.IsVisible, f) ~= true then return false end
+	for _, list in ipairs({ { pcall(f.GetChildren, f) }, { pcall(f.GetRegions, f) } }) do
+		for i = 2, list[1] and #list or 0 do if call(list[i].IsVisible, list[i]) == true then return true end end
+	end
+	return false
+end
+
+-- { left, right, top, bottom, whether it shows now } of all that has a place on the screen: what the game's Edit Mode places, and what ElvUI does
+local function Others()
+	local out = {}
+	local function add(f, there)
+		if type(f) ~= "table" or type(f.GetRect) ~= "function" or OURS[call(f.GetName, f) or ""] or ns.Near and call(ns.Near.Takes, f) == true then return end
+		local l, r, t, b = Rect(f)
+		if l and r > l and b > t then out[#out + 1] = { l, r, t, b, there } end
+	end
+	local em = rawget(_G, "EditModeManagerFrame")
+	for _, f in ipairs(type(em) == "table" and type(em.registeredSystemFrames) == "table" and em.registeredSystemFrames or {}) do
+		if type(f) == "table" then add(f, call(f.IsVisible, f) == true) end
+	end
+	local e = type(ElvUI) == "table" and ElvUI[1]
+	for name, h in pairs(type(e) == "table" and type(e.CreatedMovers) == "table" and e.CreatedMovers or {}) do
+		if type(h) == "table" and name ~= "ElvUF_PlayerCastbarMover" then add(h.parent, Filled(h.parent)) end
+	end
+	return out
+end
+
+local st = {}          -- k, half the bar's width, others: the screen as it was measured
+
+function A.Measure()
+	local f = rawget(_G, "PersonalResourceDisplayFrame")
+	st = { k = Factor(), half = st.half or 100, others = Others() }
+	local w, s = type(f) == "table" and Number(call(f.GetWidth, f)), type(f) == "table" and Number(call(f.GetScale, f))
+	if w and s and w * s > 20 and not A.running then st.half = w * s / 2 end          -- while it runs its size is ours, not the one it has
+	return st
+end
+
+-- for Under.lua: the distances on this screen. height, room: what your own bar takes, and what hangs under it; least: the smallest it
+-- gets; stunned, button: which of the things that come and go are up
+function A.Ground(height, room, least, stunned, button)
+	local U = ns.Under
+	if not st.k then A.Measure() end
+	local H = Number(call(UIParent.GetHeight, UIParent)) or CANVAS
+	local need = U.CAMERA * st.k / (FURTHEST + 1) + U.GAP * st.k + height * least + room + CLEAR          -- above that they never fit
+	local floor = H / 2
+	local function under(l, r, t) if l and l < st.half and r > -st.half and t >= need and t < floor then floor = t end end
+	for _, o in ipairs(st.others) do if o[5] then under(o[1], o[2], o[3]) end end
+	if button then
+		for _, name in ipairs(COMES) do
+			local f = rawget(_G, name)
+			if type(f) == "table" and call(f.IsShown, f) == true then under(Rect(f)) end
+		end
+	end
+	local stun = 0
+	if stunned then stun = select(4, Rect(rawget(_G, "LossOfControlFrame"))) or 0 end
+	return { k = st.k, floor = floor - CLEAR, button = floor - CLEAR, stun = stun > 0 and stun + CLEAR or 0 }
+end
+
+-- for Effects.lua and Near.lua: how wide the space left (-1) or right (1) of your own bar is, up to the nearest frame beside where it may
+-- stand, one that is not there yet too (your target's)
+function A.Side(way)
+	if not st.k then A.Measure() end
+	local U, W, H = ns.Under, Number(call(UIParent.GetWidth, UIParent)) or 2560, Number(call(UIParent.GetHeight, UIParent)) or CANVAS
+	local high, low, edge = U.CAMERA * st.k / (FURTHEST + 1), U.CAMERA * st.k / (U.LOW + 1) + 2 * U.GAP * st.k, W / 2
+	for _, o in ipairs(st.others) do
+		local near = way < 0 and -o[2] or o[1]          -- its edge toward the middle
+		if near >= st.half and near < edge and o[4] > high and o[3] < low then edge = near end
+	end
+	return edge - st.half - 2 * 6          -- as far from that frame as the row is from your own bar
+end
+
+---- the game's switch for your own bar ----
+
+local function Switch(on)
+	local db, key = DB(), call(Core().Key)
+	if not db or not key then return end
+	db.aroundWas = type(db.aroundWas) == "table" and db.aroundWas or {}
+	local now, was = Setting(SWITCH), db.aroundWas[key]
+	local set = type(C_CVar) == "table" and C_CVar.SetCVar or rawget(_G, "SetCVar")
+	if on and was == nil and now ~= nil then
+		db.aroundWas[key] = tostring(now)
+		if tostring(now) ~= "1" then call(set, SWITCH, "1") end
+	elseif not on and was ~= nil then
+		if tostring(now) ~= was then call(set, SWITCH, was) end
+		db.aroundWas[key] = nil
+	end
+end
+
+---- on and off ----
+
+local function Guard(where, f, ...)
+	local ok, err = pcall(f, ...)
+	if not ok then A.lastError = { where = where, text = tostring(err) } end
+	return ok
+end
+
+local function Put()
+	local active = call(Core().S8Active) == true          -- the 4K layout has them there already, its own way
+	if call(InCombatLockdown) == true then A.frame:RegisterEvent("PLAYER_REGEN_ENABLED") return end
+	if A.On() then
+		Switch(true)
+		if not active then A.Measure() end
+		A.running = true
+		if active then return end
+		if Kit() and type(Kit().Hook) == "function" then Kit().Hook() end
+		if ns.Under then call(ns.Under.Start) end
+		if ns.Near then call(ns.Near.Sync) end
+		if A.due then call(A.News) end
+	else
+		local was = A.running
+		A.running = nil
+		if was and not active then
+			if ns.Under then call(ns.Under.Stop) end
+			if ns.Near then call(ns.Near.Sync) end
+		end
+		Switch(false)
+	end
+end
+function A.Sync() Guard("placing your bars", Put) end
+-- Edit Mode was opened or closed, or loaded a layout
+function A.Again() if A.On() or A.running then A.Sync() end end
+
+---- /bhud around ----
+
+function A.Line()
+	local db = DB()
+	if not db then return "your bars under your character: the settings are not loaded yet" end
+	if call(Core().S8Active) == true then return "your bars under your character: on, a part of the 4K layout of this screen" end
+	if not A.On() then return "your bars under your character: off. /bhud around on puts your health, mana, cast and swing bars there, on any screen" end
+	if A.lastError then return "your bars under your character: a fault while " .. A.lastError.where .. " (" .. A.lastError.text .. ")" end
+	local f = rawget(_G, "PersonalResourceDisplayFrame")
+	if type(f) ~= "table" then return "your bars under your character: this client has no bar of your own to put there" end
+	if call(f.IsShown, f) ~= true and call(InCombatLockdown) ~= true then
+		return "your bars under your character: on, but the game hides your own bar now. Edit Mode, Personal Resource Display, says when it shows"
+	end
+	return "your bars under your character: on (/bhud around off: everything back where it was)"
+end
+
+function A.Command(arg, Out)
+	local db = DB()
+	if not db then Out("the settings are not loaded yet") return end
+	if arg == "on" or arg == "off" then
+		if call(Core().S8Active) == true then Out(A.Line() .. ". Nothing changed") return end
+		if arg == "on" and db.enabled == false then Out("/bhud revert has switched this addon off. /bhud apply first, then /bhud around on") return end
+		db.around, db.aroundNews, A.lastError = arg == "on" or nil, true, nil
+		if arg == "on" and Kit() and Kit().Yours("Personal Resource Display") then Kit().Free("Personal Resource Display") end          -- a place you saved for it: you asked for this one now
+		A.Sync()
+		Out(call(InCombatLockdown) == true and "your bars under your character: " .. arg .. " when this fight ends" or A.Line())
+	elseif arg == "" or arg == "status" then Out(A.Line())
+	else Out("usage: /bhud around  |  /bhud around on  |  /bhud around off") end
+end
+
+-- once: to somebody new, what moved, as soon as it has (a login in a fight waits for its end); to who does not have it, that it exists
+function A.News()
+	local db = DB()
+	if not db or db.enabled == false or db.aroundNews or call(Core().S8Active) == true then return end
+	if db.around and not (A.running and type(rawget(_G, "PersonalResourceDisplayFrame")) == "table") then return end
+	db.aroundNews = true
+	call(Core().Out, db.around and "your health, mana, cast and swing bars stand under your character now, what is on you and your cooldown icons beside them. /bhud around off puts everything back."
+		or "your health, mana, cast and swing bars can stand under your character: /bhud around on. /bhud around off puts everything back.")
+end
+
+A.frame = CreateFrame("Frame")
+for _, e in ipairs(A.EVENTS) do A.frame:RegisterEvent(e) end
+A.frame:SetScript("OnEvent", function(self, event)
+	if event == "PLAYER_REGEN_ENABLED" then self:UnregisterEvent(event) end
+	C_Timer.After(event == "PLAYER_REGEN_ENABLED" and 0 or 2, function()          -- once the frames have their places
+		local db, key = DB(), call(Core().Key)
+		if A.On() or A.running or db and type(db.aroundWas) == "table" and key and db.aroundWas[key] ~= nil then A.Sync() end
+	end)
+	if event == "PLAYER_ENTERING_WORLD" then C_Timer.After(12, function() A.due = true Guard("saying what is new", A.News) end) end
+end)
+BH_PAYLOAD_END_1
+}
+
+payload_2() {
+cat <<'BH_PAYLOAD_END_2'
 -- BonhommeHUD 1.16.0 (15 Dec 2026), the last pass: nothing about the keys or the panel changed. Each event is registered
 -- behind pcall like every other file's (one the client did not have would have stopped this file from loading), two
 -- locals nothing read are gone, and Bless.Stopped() tells /bhud check whether this file stopped on an error.
@@ -1827,12 +2068,16 @@ Bless.Ensure = function() Guard(EnsureMacros) end
 Bless.PlatesHover = PlatesHover
 Bless.Stopped = function() return stopped end          -- 1.16.0, for /bhud check
 Bless.IsPaladin = function() return isPaladin end
-BH_PAYLOAD_END_1
+BH_PAYLOAD_END_2
 }
 
-payload_2() {
-cat <<'BH_PAYLOAD_END_2'
--- BonhommeHUD 1.37.1 (24 Dec 2026): on a computer without the HUD's own ElvUI profiles the 4K layout leaves ElvUI alone (S8.Ours).
+payload_3() {
+cat <<'BH_PAYLOAD_END_3'
+-- BonhommeHUD 1.39.0 (24 Dec 2026): your health, mana, cast and swing bars under your character on any screen, with or without ElvUI
+-- (Around.lua, /bhud around on); on by itself for somebody new, never for who had this addon before.
+-- 1.37.2: a level the game holds back is red on ElvUI's target frame and tooltip too (Levels.lua); the icon for a missing
+-- buff shows on a fresh ElvUI (Missing.lua); nameplates show as far away as the game's own setting (Util.Own).
+-- 1.37.1: on a computer without the HUD's own ElvUI profiles the 4K layout leaves ElvUI alone (S8.Ours).
 -- 1.37.0: Prices.lua (/bhud prices), what an item usually asks at the auction house beside what it asks now: on its
 -- tooltip, and for all you browsed in a list beside the window. It hears what you look at; it searches, posts and bids nothing.
 -- BonhommeHUD 1.36.1 (23 Dec 2026): a player's level on the nameplate, large at the left end of the bar and in the game's own difficulty
@@ -2015,7 +2260,7 @@ local MAC_PROFILE = "Bonhomme-Mac"
 local MAC_PVP_PROFILE = "Bonhomme-Mac-PvP"
 -- 1.21.0: Samsung ViewFinity S8 (LS32H80xU, 32" 3840x2160 @ 60Hz HDMI). Cloned from Bonhomme-Mac on first /bhud s8.
 local S8_PROFILE = "Bonhomme-S8"
-local VERSION = "1.37.1"
+local VERSION = "1.39.0"
 
 -- 1.6.0: falls back to the global functions instead of erroring at load if C_CVar is ever missing
 local CV = type(C_CVar) == "table" and C_CVar or {}
@@ -2040,10 +2285,10 @@ local CVARS = {
 	{ "nameplateTargetRadialPosition", "1", "A" },
 	{ "nameplateTopInset", "0.08", "A" },
 	{ "nameplateBottomInset", "0.22", "A" },
-	-- 1.2.2: nameplates were loading at the client default (20 yd). 41 is the Classic ceiling;
-	-- if Forever raised or lowered it, TrySet's readback reports the refusal rather than
-	-- leaving a silently wrong value behind.
-	{ "nameplateMaxDistance", "41", "A" },
+	-- 1.37.2: how far away nameplates show. false is the game's own value, asked from the game (Util.Own). From 1.2.2 to 1.37.1
+	-- this said 41, the furthest there is in another version of the game: Forever starts further out than that, so 41 took some
+	-- of it away. The old number stands here only so that it is known for ours where it is still found.
+	{ "nameplateMaxDistance", false, "C", "41" },
 	{ "nameplateSelectedScale", "1.15", "C" },
 	-- 1.2.2 INPUT. A press in the middle of a strafe that does nothing is almost always
 	-- the action firing on key RELEASE: while you are steering, the release lands in a different
@@ -2280,7 +2525,7 @@ function Util.Distance(a, b)
 	return prev[lb]
 end
 -- the first words /bhud answers to, for "did you mean" (the old spellings are left out: nobody is sent to one)
-Util.WORDS = { "status", "help", "all", "check", "mac", "s8", "auto", "back", "desk", "tv", "pvp", "apply", "revert", "friendly", "colors", "plates", "party", "under", "near", "effects", "text", "missing", "levels", "prices", "corners", "bars", "cast", "lowhp", "trim",
+Util.WORDS = { "status", "help", "all", "check", "mac", "s8", "auto", "back", "desk", "tv", "pvp", "apply", "revert", "friendly", "colors", "plates", "party", "around", "under", "near", "effects", "text", "missing", "levels", "prices", "corners", "bars", "cast", "lowhp", "trim",
 	"portrait", "panels", "swing", "wand", "fps", "speed", "quiet", "loud", "bless", "plan", "state", "polestar" }
 -- the known word nearest to a mistyped one, when it is near enough to be meant (one edit in a short word, two in a longer)
 function Util.Nearest(word)
@@ -2559,6 +2804,17 @@ local function SetOne(name, value, scope)
 	end
 end
 
+-- 1.37.2: a setting that gets the game's own value. What is higher already stays, and where the game does not say, nothing is written.
+-- `before` is what the list said until now. Found on a character, it is this addon's and not yours, so what /bhud revert has to
+-- give back there is the value from before the addon came (it was kept for the whole account then), or else the game's own
+function Util.Own(name, scope, before)
+	local ok, own = pcall(CV.GetCVarDefault or _G.GetCVarDefault, name)
+	local cur, full = tonumber(GetCVar(name)), ok and tonumber(own) or nil
+	if not (cur and full) or cur >= full then return end
+	if Same(cur, before) then Remember(scope == "C" and charKey or "A", name, db.prev.A and db.prev.A[name] or own) end
+	SetOne(name, own, scope)
+end
+
 local function SetBits(name, bits)
 	if GetCVar(name) == nil or not GetBit or not SetBit then db.missing[name] = true return end
 	for index, want in pairs(bits) do
@@ -2578,9 +2834,10 @@ local function Apply()
 	for i = 1, #CVARS do
 		local name = CVARS[i][1]
 		local want = over and over[name] or CVARS[i][2]
+		if not want then Util.Own(name, CVARS[i][3], CVARS[i][4]) end
 		-- 1.7.0 (P-B4): /bhud friendly off keeps friendly player plates off; default stays on (20 Nov). 1.28.0: or off in cities
 		if name == "nameplateShowFriendlyPlayers" and not Util.FriendlyWanted() then want = "0" end
-		SetOne(name, want, CVARS[i][3])
+		if want then SetOne(name, want, CVARS[i][3]) end
 	end
 	for i = 1, #BITS do
 		SetBits(BITS[i][1], BITS[i][2])
@@ -3206,7 +3463,7 @@ function S8.EditSaved()
 	local names = {}
 	for slot, global in pairs(S8.FRAMES) do
 		local f = rawget(_G, global)
-		if f and S8.touched[f] then
+		if f and S8.touched[f] and (S8.On() or slot == "Personal Resource Display") then          -- 1.38.0: under your character on any screen it is that one alone
 			db.s8Free = type(db.s8Free) == "table" and db.s8Free or {}
 			db.s8Free[slot] = true
 			S8.orig[slot] = nil
@@ -3217,6 +3474,7 @@ function S8.EditSaved()
 	end
 	S8.touched = {}
 	if #names == 0 then return end
+	if not S8.On() then Out("yours now: your own health and mana bar stays where you put it, and what hangs from it stays with it. /bhud around on brings it back under your character.") return end
 	table.sort(names)
 	Out("yours now, the 4K layout leaves it where you put it: " .. table.concat(names, ", ") .. ". Edit Mode keeps one place for every screen, so the Mac shows it there too. /bhud reset-s8 starts over."
 		.. (S8.Yours("Personal Resource Display") and " /bhud under on brings your own bar back under your feet." or ""))
@@ -3292,17 +3550,19 @@ end
 function S8.Hook()
 	if S8.hooked or type(hooksecurefunc) ~= "function" then return end
 	S8.hooked = true
-	local function again() S8.ApplyNative() end
+	local function again() S8.ApplyNative() if NS and NS.Around then NS.Around.Again() end end
+	-- 1.38.0: the 4K layout holds the frames, or your own bar stands under you on another screen (Around.lua)
+	local function held() return S8.On() and not (db and db.s8Hold) or NS ~= nil and NS.Around ~= nil and NS.Around.On() end
 	local em = rawget(_G, "EditModeManagerFrame")
 	for _, name in ipairs({ "UpdateLayoutInfo", "ExitEditMode" }) do
 		if type(em) == "table" and type(em[name]) == "function" then S8.Try("watch Edit Mode", hooksecurefunc, em, name, again) end
 	end
 	if type(em) == "table" and type(em.EnterEditMode) == "function" then
-		S8.Try("watch Edit Mode", hooksecurefunc, em, "EnterEditMode", function() if NS and NS.Under and S8.On() and not (db and db.s8Hold) then NS.Under.Start() end end)
+		S8.Try("watch Edit Mode", hooksecurefunc, em, "EnterEditMode", function() if NS and NS.Under and held() then NS.Under.Start() if NS.Near and not S8.On() then NS.Near.Sync() end end end)
 	end
 	if type(em) == "table" and type(em.OnSystemPositionChange) == "function" and type(em.SaveLayouts) == "function" and type(em.RevertAllChanges) == "function" then
 		S8.Try("watch Edit Mode", hooksecurefunc, em, "OnSystemPositionChange", function(_, f)
-			if type(f) == "table" and S8.On() and not (db and db.s8Hold) then S8.touched[f] = true end
+			if type(f) == "table" and held() then S8.touched[f] = true end
 		end)
 		S8.Try("watch Edit Mode", hooksecurefunc, em, "SaveLayouts", function() S8.Try("your Edit Mode places", S8.EditSaved) end)
 		S8.Try("watch Edit Mode", hooksecurefunc, em, "RevertAllChanges", function() S8.touched = {} again() end)      -- leaving without saving too
@@ -4159,6 +4419,7 @@ local function Revert()
 		Out("draw-distance settings from /bhud quiet restored")
 	end
 	if NS and NS.Keys and type(NS.Keys.Stop) == "function" then pcall(NS.Keys.Stop) end      -- 1.27.0: the console keys
+	if NS and NS.Around and type(NS.Around.Sync) == "function" then db.around = nil pcall(NS.Around.Sync) end      -- 1.38.0: your bars under your character
 	S8.SpeedUndo(true)                                   -- 1.26.0: /bhud speed, and the game's own swing bars
 	if NS and NS.Swing and type(NS.Swing.GameBars) == "function" then pcall(NS.Swing.GameBars, true) end
 	if NS and NS.Text and type(NS.Text.Sync) == "function" then pcall(NS.Text.Sync, true) end
@@ -4656,6 +4917,7 @@ local function Status()
 				.. (Active() and not Same(far, "4") and ", the game takes no more" or "") .. (held and ". Scroll out to use it" or ""))
 		end
 	end
+	if NS and NS.Around then Out(NS.Around.Line()) end
 	if NS and NS.Under then Out(NS.Under.Line()) end
 	if NS and NS.Near then Out(NS.Near.Line()) end
 	if NS and NS.Effects then Out(NS.Effects.Line()) end
@@ -4796,7 +5058,10 @@ if type(NS) == "table" then
 	NS.Core.S8Active = function() return S8.On() and not S8.leaving and db ~= nil and not db.s8Hold and not S8.WrongScreen() and S8.Here() end
 	-- 1.30.0: for your own bar (Under.lua): the frames of Edit Mode, and which of them you are moving or have placed yourself
 	NS.Core.S8Frames = { Points = S8.Points, SetPoints = S8.SetPoints, CanPlace = S8.CanPlace, Yours = S8.Yours, Touched = function(f) return S8.touched[f] == true end,
-		Free = function(slot) if type(db.s8Free) == "table" then db.s8Free[slot] = nil end end }
+		Free = function(slot) if type(db.s8Free) == "table" then db.s8Free[slot] = nil end end, Hook = S8.Hook }
+	-- 1.38.0: your own bars stand under your character: the 4K layout, or Around.lua has put them there, on any screen. That is asked, not the
+	-- setting: a login or an off in a fight waits for its end, and what hangs from your own bar waits with it
+	NS.Core.Around = function() return NS.Core.S8Active() or NS.Around ~= nil and NS.Around.running == true end
 	NS.Core.S8Owns = function() return S8.Owns() and not S8.On() end
 	NS.Core.Version, NS.Core.Out, NS.Core.Switch, NS.Core.HasProfile, NS.Core.IsHud = VERSION, Out, Switch, HasProfile, IsHud
 	NS.Core.Profiles = { HUD = NEW_PROFILE, OLD = OLD_PROFILE, HUD2 = HUD2_PROFILE, MAC = MAC_PROFILE, PVP = MAC_PVP_PROFILE, S8 = S8_PROFILE, DESK = TV_DESK, COUCH = TV_COUCH }
@@ -6688,6 +6953,7 @@ local HELP_LINES = {
 	"|cffffd700Look|r      /bhud colors  preview the PvP palette   /bhud colors apply   /bhud colors undo",
 	"          /bhud plates  buffs and debuffs on players' nameplates: what shows   /bhud plates on   /bhud plates off   /bhud plates check",
 	"          /bhud party  what you can take off and the buffs you cast, on party and raid frames: what shows   /bhud party on   /bhud party off",
+	"          /bhud around on  your own bars under your character, on any screen   /bhud around off  everything back where it was",
 	"          /bhud under  your own health and mana bar: where it is   /bhud under on  under your feet, following your zoom   /bhud under off",
 	"          /bhud near  your cast bar and swing bars: where they are   /bhud near on  right under your own bar   /bhud near off",
 	"          /bhud effects  what is on you, beside your own bar: short buffs, every debuff, what is left of a shield   /bhud effects on   /bhud effects off",
@@ -6820,6 +7086,10 @@ S8.Slash = function(msg)
 	end
 	if cmd == "party" then
 		if NS and NS.Party then NS.Party.Command(arg, Out) else Out("the party frames' part did not load") end
+		return
+	end
+	if cmd == "around" then
+		if NS and NS.Around then NS.Around.Command(arg, Out) else Out("the part that puts your bars under your character did not load") end
 		return
 	end
 	if cmd == "under" then
@@ -6979,7 +7249,9 @@ frame:RegisterEvent("LOADING_SCREEN_DISABLED")
 frame:SetScript("OnEvent", function(_, event, arg1)
 	if event == "ADDON_LOADED" then
 		if arg1 ~= ADDON_NAME then return end
+		local new = BonhommeHUDDB == nil          -- no settings of this addon on this computer: somebody who just put it in
 		if type(BonhommeHUDDB) ~= "table" then S8.lostSaved = BonhommeHUDDB ~= nil BonhommeHUDDB = {} end
+		if new then BonhommeHUDDB.around = true end          -- their own bars stand under their character from the first login (Around.lua)
 		db = BonhommeHUDDB
 		S8.CheckSaved()
 		if db.enabled == nil then db.enabled = true end
@@ -7093,15 +7365,15 @@ frame:SetScript("OnEvent", function(_, event, arg1)
 		C_Timer.After(1, Tick) -- zone, instance or rest state changed
 	end
 end)
-BH_PAYLOAD_END_2
+BH_PAYLOAD_END_3
 }
 
-payload_3() {
-cat <<'BH_PAYLOAD_END_3'
+payload_4() {
+cat <<'BH_PAYLOAD_END_4'
 ## Interface: 16001
 ## Title: BonhommeHUD
-## Notes: CVars, macros and screen profiles for the Bonhomme HUD ElvUI profiles. /bhud all is the login pass: one line at every login says where this character stands, /bhud all does what is left (shared look, trim, Polestar, controller) and lists every part. /bhud help lists every command, /bhud help WORD the lines that name it. /bhud check says what loaded, what this client has and lacks, and what failed this session. /bhud mac, s8, desk, tv, auto switch screen. /bhud colors previews the PvP palette. /bhud lowhp shows a red screen edge at low health. /bhud bars previews clean class, reaction and power colors. /bhud portrait elvui sets up ElvUI's own full-bar 3D portrait (then /reload); /bhud portrait on is this addon's own head (off by default). /bhud bless says what each paladin blessing key does (macros Bless, bMight, bWisdom, bKings, bFree, bProt: cursor ally, friendly target, else you). /bhud swing on|off|auto is the main and off hand swing bars, /bhud wand on|off|auto the wand bar, timed by the game's own swing event, by class and spec; /bhud cast gives your cast bar your own colour. /bhud state shows the silent record of this character (level, quests, reputation, skills, bags, bank, auctions, gold), kept for reading outside the game. /bhud sync puts this character on the shared ElvUI profile with class colours (mint where there is no class), by itself once per character; /bhud sync check shows what it would change. /bhud keys says what each console key uses: the best potion, food or bandage you carry, your class buffs, emotes. /bhud plates on shows useful buffs and debuffs on friendly and enemy players' nameplates, /bhud plates off takes them off. /bhud party says what your party and raid frames show: what you can take off on the portrait, the buffs you cast beside it (/bhud party off puts everything back). /bhud under says where your own health and mana bar is: under your feet, following your zoom, on the 4K screen (/bhud under off stops it). There the side action bars stand level with the middle one (/bhud s8 level off). On that screen your cast bar and swing bars hang right under it (/bhud near off) and what is on you stands beside it (/bhud effects off). /bhud text is combat text on yourself (/bhud text off, /bhud text test). /bhud missing marks the buff a friend is missing and you can cast (/bhud missing off). /bhud levels says how a player's level reads on the nameplate: large, left of the bar, in the game's own difficulty colours (/bhud levels off). /bhud prices remembers the auction prices you browse: an item's tooltip shows what it asks now beside what it asked on other days, and a list beside the auction house orders all you saw (/bhud prices off). Icons, action buttons, bars, unit frames and nameplates have softened corners, ElvUI's too (/bhud corners off gives the square ones back, /bhud corners test measures what they cost a frame). /bhud revert undoes everything. /bhud polestar says what was found of Polestar, the open source levelling guide: its guide and step go into the record and it can wear the HUD's look.
-## Version: 1.37.1
+## Notes: CVars, macros and screen profiles for the Bonhomme HUD ElvUI profiles. /bhud all is the login pass: one line at every login says where this character stands, /bhud all does what is left (shared look, trim, Polestar, controller) and lists every part. /bhud help lists every command, /bhud help WORD the lines that name it. /bhud check says what loaded, what this client has and lacks, and what failed this session. /bhud mac, s8, desk, tv, auto switch screen. /bhud colors previews the PvP palette. /bhud lowhp shows a red screen edge at low health. /bhud bars previews clean class, reaction and power colors. /bhud portrait elvui sets up ElvUI's own full-bar 3D portrait (then /reload); /bhud portrait on is this addon's own head (off by default). /bhud bless says what each paladin blessing key does (macros Bless, bMight, bWisdom, bKings, bFree, bProt: cursor ally, friendly target, else you). /bhud swing on|off|auto is the main and off hand swing bars, /bhud wand on|off|auto the wand bar, timed by the game's own swing event, by class and spec; /bhud cast gives your cast bar your own colour. /bhud state shows the silent record of this character (level, quests, reputation, skills, bags, bank, auctions, gold), kept for reading outside the game. /bhud sync puts this character on the shared ElvUI profile with class colours (mint where there is no class), by itself once per character; /bhud sync check shows what it would change. /bhud keys says what each console key uses: the best potion, food or bandage you carry, your class buffs, emotes. /bhud plates on shows useful buffs and debuffs on friendly and enemy players' nameplates, /bhud plates off takes them off. /bhud party says what your party and raid frames show: what you can take off on the portrait, the buffs you cast beside it (/bhud party off puts everything back). /bhud around on puts your health, mana, cast and swing bars under your character, at every zoom and on any screen, and what is on you beside them; /bhud around off puts everything back. Its parts: /bhud under your own bar, /bhud near what hangs under it, /bhud effects what stands beside it. On the 4K layout the side action bars stand level with the middle one (/bhud s8 level off). /bhud text is combat text on yourself (/bhud text off, /bhud text test). /bhud missing marks the buff a friend is missing and you can cast (/bhud missing off). /bhud levels says how a player's level reads on the nameplate: large, left of the bar, in the game's own difficulty colours (/bhud levels off). /bhud prices remembers the auction prices you browse: an item's tooltip shows what it asks now beside what it asked on other days, and a list beside the auction house orders all you saw (/bhud prices off). Icons, action buttons, bars, unit frames and nameplates have softened corners, ElvUI's too (/bhud corners off gives the square ones back, /bhud corners test measures what they cost a frame). /bhud revert undoes everything. /bhud polestar says what was found of Polestar, the open source levelling guide: its guide and step go into the record and it can wear the HUD's look.
+## Version: 1.39.0
 ## OptionalDeps: ElvUI, Polestar
 ## SavedVariables: BonhommeHUDDB, BonhommeHUDState, BonhommeHUDPrices
 
@@ -7111,6 +7383,7 @@ Swing.lua
 Uniform.lua
 Plates.lua
 Party.lua
+Around.lua
 Under.lua
 Near.lua
 Round.lua
@@ -7128,12 +7401,39 @@ State.lua
 Polestar.lua
 All.lua
 Check.lua
-BH_PAYLOAD_END_3
+BH_PAYLOAD_END_4
 }
 
-payload_4() {
-cat <<'BH_PAYLOAD_END_4'
+payload_5() {
+cat <<'BH_PAYLOAD_END_5'
 # BonhommeHUD changelog
+
+## 1.39.0 (24 Dec 2026), your bars under your character from the first login
+
+- Somebody new, whose computer has no settings of this addon, has their health, mana, cast and swing bars under their character from the first login, with what is on them and their cooldown icons beside them. One chat line says what moved and that `/bhud around off` puts everything back.
+- Who had the addon before keeps what they have. `/bhud around on` puts the bars there.
+- Repaired: with the bars on, a login or a `/reload` in the middle of a fight moved the cast bar and the cooldown icons at once. Now nothing moves before the fight ends, at a `/bhud around off` too.
+- Before you take the addon out for good, type `/bhud revert`: the game remembers its own switches, your own health and mana bar among them, also without the addon.
+- Not seen in the running game yet.
+
+## 1.38.0 (24 Dec 2026), your bars under your character, for everybody
+
+- `/bhud around on` (new, `Around.lua`): your own health and mana bar, your cast bar and your swing or wand bars stand under your character and follow the zoom, with your short buffs and every debuff on you beside them, on any screen and without ElvUI. Through 1.37 that needed one 4K screen and the HUD's own ElvUI profile.
+- Nothing moves before you type it. The first login says once that it exists. `/bhud around off` puts every frame, size and setting back as it was; so does `/bhud revert`.
+- The places are worked out from your screen at a login, and again when the screen, the interface scale or the Edit Mode layout changes. One rule for every screen: the distance to the feet goes with the picture's height and the camera's angle, the sizes with your interface scale, and the room ends at the highest frame that stands there.
+- Without ElvUI it is the game's own cast bar, in its own look. Locked to your unit frame in Edit Mode, it is left there.
+- The game's cooldown icons, which its own layout stacks in the middle over the action bars, stand right of your own bar meanwhile, no wider than the room there. A row you placed in Edit Mode stays.
+- The game's switch for your own bar (`nameplateShowSelf`) is turned on with it, per character, and its value from before is kept and put back.
+- On the 4K layout nothing changes.
+- Not seen in the running game yet.
+
+## 1.37.2 (24 Dec 2026), three small repairs
+
+Played on ElvUI's own code and defaults (`tests/test_bonhommehud_elvui_code.py`) as well as on the stand-ins. Not seen in the running game yet.
+
+- **A level the game holds back is red on ElvUI's target frame and tooltip too.** ElvUI gives a player far above you a grey "??", its colour for easy prey, in three places. 1.36.0 put the nameplate right; now the other two read "??" in the game's hardest colour as well. Only for players, and only where the game tells no level: every level that is told, every monster and every name stays as ElvUI has it, the names in their class colour. It holds for any text of ElvUI's with its `[difficultycolor]` tag, a format of your own too. Somebody of your own group whose level is not known yet is nobody to run from and keeps ElvUI's colour. `/bhud levels off` gives ElvUI's own back at once, here too.
+- **The faded icon for a buff a friend is missing now shows on a fresh ElvUI.** On party frames it hung from the friend's row of buffs. A new ElvUI profile on Forever has that row off: it is never filled and never given a size, so the icon may not have shown at all, and the test's stand-in for the row hid it. It hangs from the end of a row that is on: the buffs, else the debuffs, for which it makes room; without either from the frame itself, right of it, or above it in a party that stands side by side. When you switch a row on or off, the icon follows. Where `/bhud party` is on nothing changes. On a friend's nameplate without a row of buffs it stands above the plate.
+- **Nameplates show as far away as the game's own setting.** This add-on wrote 41, the furthest there is in another version of the game; Forever starts at 45, so it took some of it away. The game is now asked for its own distance, and no number of ours is written: whoever has less gets it, whoever has more keeps that, and where the game does not say, nothing is touched. Our 41 gives way to it on each character at the next login. `/bhud revert` gives back what you had before the add-on came, never our 41.
 
 ## 1.37.1 (24 Dec 2026), on somebody else's computer
 
@@ -7971,11 +8271,11 @@ Nothing here runs until you install it and type a command. The only new thing th
 - The CVar list, the macros and how they're kept, character keys and migration, how screens and scales switch, the UI scale numbers, the FPS report and quiet/loud.
 - How the health fader works (full health is the dim state).
 - Combat text, chat, Overlord and BonhommeGuide.
-BH_PAYLOAD_END_4
+BH_PAYLOAD_END_5
 }
 
-payload_5() {
-cat <<'BH_PAYLOAD_END_5'
+payload_6() {
+cat <<'BH_PAYLOAD_END_6'
 -- BonhommeHUD 1.16.0 (15 Dec 2026): Check.lua, "/bhud check": the addon looks itself over.
 --
 -- WHY IT EXISTS. Every test of this addon runs in a mock of the game, written from the client's exported interface
@@ -8135,6 +8435,7 @@ function Check.Events()
 	add("keys", ns.Keys and ns.Keys.EVENTS)                          -- 1.27.0
 	add("plates", ns.Plates and ns.Plates.EVENTS)                    -- 1.28.0
 	add("party", ns.Party and ns.Party.EVENTS)                       -- 1.31.0
+	add("around", ns.Around and ns.Around.EVENTS)                    -- 1.38.0
 	add("near", ns.Near and ns.Near.EVENTS)                          -- 1.32.0, and the three below
 	add("soft", ns.Soft and ns.Soft.EVENTS)                          -- 1.34.0
 	add("effects", ns.Effects and ns.Effects.EVENTS)
@@ -8224,7 +8525,7 @@ function Check.Run()
 		{ "Plan", "the gold plan" }, { "Swing", "the swing and wand bars" }, { "Bless", "the blessing keys" }, { "Uniform", "the shared profile and colours (/bhud sync)" }, { "State", "the record" },
 		{ "Polestar", "Polestar's part" }, { "All", "the login pass (/bhud all)" }, { "Haptics", "the haptics signal squares (/bhud haptics)" }, { "Keys", "the console keys (/bhud keys)" },
 		{ "Plates", "the icons on players' nameplates (/bhud plates)" }, { "Party", "the icons on party frames (/bhud party)" },
-		{ "Under", "your own bar under your feet (/bhud under)" }, { "Near", "the cast bar and swing bars under your own bar (/bhud near)" },
+		{ "Around", "your bars under your character on any screen (/bhud around)" }, { "Under", "your own bar under your feet (/bhud under)" }, { "Near", "the cast bar and swing bars under your own bar (/bhud near)" },
 		{ "Round", "the icons' softened corners (/bhud corners)" }, { "Soft", "the softened corners of the rest of the screen (/bhud corners)" }, { "Windows", "the softened corners of tooltips, bags and the character sheet (/bhud corners)" }, { "Effects", "your own effects beside your bar (/bhud effects)" }, { "Text", "the combat text on yourself (/bhud text)" },
 		{ "Missing", "the buffs your friends are missing (/bhud missing)" }, { "Levels", "players' levels on nameplates (/bhud levels)" }, { "Prices", "the auction prices you browsed (/bhud prices)" } }
 	R.parts, R.partsLoaded = #parts + 1, 1             -- this file is the last, and it is running
@@ -8347,7 +8648,7 @@ function Check.Run()
 	if type(Un) == "table" and type(Un.lastError) == "table" then
 		note("your own bar: it stopped following your zoom, a fault while " .. tostring(Un.lastError.where) .. " (" .. tostring(Un.lastError.text) .. ")")
 	end
-	for _, p in ipairs({ { "Near", "the bars under your own bar" }, { "Round", "the icons' corners" }, { "Soft", "the corners of the rest of the screen" }, { "Effects", "your own effects" }, { "Text", "the combat text" }, { "Missing", "the missing buffs" }, { "Levels", "players' levels" }, { "Prices", "the auction prices" } }) do
+	for _, p in ipairs({ { "Around", "your bars under your character" }, { "Near", "the bars under your own bar" }, { "Round", "the icons' corners" }, { "Soft", "the corners of the rest of the screen" }, { "Effects", "your own effects" }, { "Text", "the combat text" }, { "Missing", "the missing buffs" }, { "Levels", "players' levels" }, { "Prices", "the auction prices" } }) do
 		local part = ns[p[1]]
 		if type(part) == "table" and type(part.lastError) == "table" then note(p[2] .. ": last fault while " .. tostring(part.lastError.where) .. " (" .. tostring(part.lastError.text) .. ")") end
 	end
@@ -8441,13 +8742,14 @@ function Check.Command(arg, out)
 	end
 	print("  " .. Col(GREY, kept and "Kept in the record: it is on the page after your next /reload or logout." or "Not kept: the record is off or not loaded (/bhud state on)."))
 end
-BH_PAYLOAD_END_5
+BH_PAYLOAD_END_6
 }
 
-payload_6() {
-cat <<'BH_PAYLOAD_END_6'
+payload_7() {
+cat <<'BH_PAYLOAD_END_7'
 -- BonhommeHUD 1.32.0 (23 Dec 2026): Effects.lua, what is on you, beside your own bar. /bhud effects.
--- On the ViewFinity S8 layout, where that bar stands under your feet (Under.lua).
+-- On the ViewFinity S8 layout, where that bar stands under your feet (Under.lua), and since 1.38.0 wherever /bhud around on puts it there: then
+-- the row is made as small as it has to be to end before the next frame on its left.
 -- Everything short on you that matters while you play, like Weakened Soul or Power Word: Shield.
 --
 -- WHAT SHOWS, in one row left of the bar, growing away from it:
@@ -8608,6 +8910,15 @@ local function Show(on)
 	if on and F.text then F.frame:RegisterUnitEvent("UNIT_ABSORB_AMOUNT_CHANGED", "player") else F.frame:UnregisterEvent("UNIT_ABSORB_AMOUNT_CHANGED") end
 end
 
+-- whole on the 4K layout; elsewhere no wider than the room left of your own bar, and never smaller than that bar gets
+local WHOLE = 2 * F.MOST * (F.SIZE + SPACE) + 2 * (F.SIZE + SPACE) + APART
+local function Fit()
+	if not F.row or type(F.row.SetScale) ~= "function" or call(InCombatLockdown) == true then return end
+	local room = call(Core().S8Active) ~= true and type(ns.Around) == "table" and ns.Around.Side(-1) or WHOLE
+	local s = math.max(ns.Under and ns.Under.LEAST or 0.6, math.min(1, room / WHOLE))
+	if s ~= (F.scale or 1) then F.scale = s F.row:SetScale(s) end
+end
+
 -- called when the 4K layout comes or goes (Near.Sync), at a login and by the command
 function F.Sync()
 	local db, own = DB(), Bar()
@@ -8624,6 +8935,7 @@ function F.Sync()
 		end)
 		Guard("making the shield's number", MakeShield, own)
 	end
+	Guard("fitting the row", Fit)
 	Show(true)
 end
 
@@ -8633,7 +8945,7 @@ function F.Line()
 	local db = DB()
 	if not db then return "your own effects: the settings are not loaded yet" end
 	if db.effectsOff then return "your own effects: off (/bhud effects on)" end
-	if call(Core().S8Active) ~= true then return "your own effects: they belong to the ViewFinity S8 layout, beside your own bar (/bhud s8)" end
+	if call(Core().Around or Core().S8Active) ~= true then return "your own effects: they stand beside your own bar when it is under your character: /bhud around on, on any screen, or the ViewFinity S8 layout (/bhud s8)" end
 	if F.lastError then return "your own effects: a fault while " .. F.lastError.where .. " (" .. F.lastError.text .. ")" end
 	if not Bar() then return "your own effects: your own bar was not found, so there is no place for them" end
 	if F.none then return "your own effects: not on this client, it has no rows an addon may set up" end
@@ -8656,11 +8968,11 @@ F.frame:SetScript("OnEvent", function(self, event)
 	if event == "PLAYER_REGEN_ENABLED" then self:UnregisterEvent(event) end
 	C_Timer.After(1.5, function() Guard("at login", F.Sync) end)
 end)
-BH_PAYLOAD_END_6
+BH_PAYLOAD_END_7
 }
 
-payload_7() {
-cat <<'BH_PAYLOAD_END_7'
+payload_8() {
+cat <<'BH_PAYLOAD_END_8'
 -- BonhommeHUD 1.18.0 (16 Dec 2026; written 14 Dec as a draft): Haptics.lua, a signal square for a haptic mouse. OFF BY DEFAULT.
 -- The mouse can answer to what the pointer is over and to what happens in the game: not directly, through a small
 -- bridge. This file is the game's half of that bridge.
@@ -9007,11 +9319,11 @@ function H.Command(arg, out)
 	end
 	out(USAGE)
 end
-BH_PAYLOAD_END_7
+BH_PAYLOAD_END_8
 }
 
-payload_8() {
-cat <<'BH_PAYLOAD_END_8'
+payload_9() {
+cat <<'BH_PAYLOAD_END_9'
 -- BonhommeHUD 1.27.0 (22 Dec 2026): Keys.lua, one press each for the Hearthstone, the consumables, your class's buffs and
 -- the emotes. The buffs have a page of their own for each class, for yourself or for a friend.
 --
@@ -9649,12 +9961,12 @@ function K.Command(arg, out)
 		else Unbind() out("console keys off: their shortcuts do what they did before. /bhud keys on brings them back.") end
 	else out(USAGE) end
 end
-BH_PAYLOAD_END_8
+BH_PAYLOAD_END_9
 }
 
-payload_9() {
-cat <<'BH_PAYLOAD_END_9'
--- BonhommeHUD 1.36.1 (23 Dec 2026): Levels.lua, the level of a player on the nameplate, readable in a fight. /bhud levels.
+payload_10() {
+cat <<'BH_PAYLOAD_END_10'
+-- BonhommeHUD 1.37.2 (24 Dec 2026): Levels.lua, the level of a player on the nameplate, readable in a fight. /bhud levels.
 -- The level has the game's difficulty colours. The class colours come first: they say how to react to a player, so nothing here covers one, on
 -- friend or enemy.
 --
@@ -9677,6 +9989,12 @@ cat <<'BH_PAYLOAD_END_9'
 -- 1.36.1, from LP's first screenshots of it: two more of ElvUI's pieces lay on each other on a player's plate. The guild ran over the end of a long
 -- name (they share one line): it gets what the name leaves, cut short where that is too little. And the icon of a cast lay on the portrait: it
 -- stands left of the level. The name, the portrait and their class colours are not touched.
+--
+-- 1.37.2: THE SAME PLAYER ON ELVUI'S TARGET FRAME AND TOOLTIP. ElvUI writes the level there by the same rule, so a level the game holds back
+-- was a grey "??" on both. Its tag for the difficulty ([difficultycolor]) is asked first, and only for that one case, a player and no level
+-- told, does it get the hardest colour instead; so every text of ElvUI's with that tag is right, whatever its owner made of the format. The
+-- tooltip has no tag: there the colour of the "??" is written again once ElvUI has written its line. Names keep their class colour, monsters
+-- and everybody whose level is told keep ElvUI's, and /bhud levels off gives ElvUI's own back here too.
 
 local _, ns = ...
 local L = { EVENTS = { "PLAYER_ENTERING_WORLD" }, TAG = "bonhomme:level" }
@@ -9715,11 +10033,11 @@ local function Hardest()
 	local all = rawget(_G, "QuestDifficultyColors")
 	return Shade(rawget(_G, "IMPOSSIBLE_DIFFICULTY_COLOR")) or type(all) == "table" and Shade(all.impossible) or nil
 end
-local function Ink(text, c)
-	if not c then return tostring(text) end
+local function Code(c)
 	local function part(v) return math.floor(math.max(0, math.min(1, v)) * 255 + 0.5) end
-	return string.format("|cff%02x%02x%02x%s|r", part(c.r), part(c.g), part(c.b), text)
+	return string.format("|cff%02x%02x%02x", part(c.r), part(c.g), part(c.b))
 end
+local function Ink(text, c) return c and Code(c) .. text .. "|r" or tostring(text) end
 local function Skull(size)
 	local art = type(C_Texture) == "table" and call(C_Texture.GetAtlasInfo, SKULL)
 	return string.format(art and "|A:%s:%d:%d|a" or "|T%s:%d:%d|t", art and SKULL or OLD_SKULL, size, size)
@@ -9865,8 +10183,53 @@ local function Try(plate)
 	if Guard("a player's level", Dress, plate) then return end
 	Guard("giving ElvUI its plate back", Undress, plate)
 end
+
+---- ElvUI's target frame and tooltip: the colour of a level the game holds back ----
+
+-- a player, and no level told. In your group the game always tells it: none there means not known yet, and that is nobody to run from
+local function Held(unit)
+	if not L.On() or not Yes(UnitIsPlayer, unit) or Yes(UnitInParty, unit) or Num(call(UnitInRaid, unit)) then return false end          -- in a raid: their place in it
+	local _, held = L.Read(unit)
+	return held == true
+end
+local HARD = "difficultycolor"
+local function Tag()
+	local tags = type(E.oUF) == "table" and E.oUF.Tags
+	local own = type(tags) == "table" and type(tags.Methods) == "table" and tags.Methods[HARD]
+	local events = own and type(tags.Events) == "table" and tags.Events[HARD]
+	if type(own) ~= "function" or type(events) ~= "string" then return end
+	E:AddTag(HARD, events, function(unit, ...)
+		local c
+		Guard("the level on ElvUI's frames", function() c = Held(unit) and Hardest() end)
+		if c then return Code(c) end
+		return own(unit, ...)          -- also after a fault of ours: ElvUI's text goes on
+	end)
+	L.frames = true
+end
+-- the line of the level begins with the "??" in a colour; the texts of the tooltip have these names in ElvUI and in the game
+local function Tip(tip, unit)
+	local c = Held(unit) and Hardest()
+	if not c then return end
+	for i = 2, Num(call(tip.NumLines, tip)) or 0 do
+		local line = rawget(_G, "GameTooltipTextLeft" .. i)
+		local text = type(line) == "table" and call(line.GetText, line)
+		if not Secret(text) and type(text) == "string" then
+			local now, found = text:gsub("^|c%x%x%x%x%x%x%x%x%?%?|r", Ink(UNKNOWN, c))
+			if found > 0 then line:SetText(now) return end
+		end
+	end
+end
+-- the texts that show now, when it is switched on or off
+local function Again()
+	if not L.frames then return end
+	for _, frame in ipairs(type(E.oUF.objects) == "table" and E.oUF.objects or {}) do
+		if type(frame.UpdateTags) == "function" and Yes(frame.IsVisible, frame) then frame:UpdateTags() end
+	end
+end
+
 -- every plate on the screen, when you switch it on or off
 function L.Sync()
+	Guard("the level on ElvUI's frames", Again)
 	if not L.ready then return end
 	for plate in pairs(type(NP.Plates) == "table" and NP.Plates or {}) do
 		if L.On() then Try(plate) else Guard("giving ElvUI its plate back", Undress, plate) end
@@ -9891,6 +10254,15 @@ if type(NP) == "table" and type(NP.Update_Tags) == "function" and type(NP.Update
 		end
 		L.ready = true
 	end)
+end
+
+if E and type(E.AddTag) == "function" then Guard("the level on ElvUI's frames", Tag) end
+do
+	local TT = E and type(E.GetModule) == "function" and call(E.GetModule, E, "Tooltip", true)
+	if type(TT) == "table" and type(TT.SetUnitText) == "function" and type(hooksecurefunc) == "function" then
+		hooksecurefunc(TT, "SetUnitText", function(_, tip, unit) Guard("the level on ElvUI's tooltip", Tip, tip, unit) end)
+		L.tip = true
+	end
 end
 
 ---- /bhud levels ----
@@ -9918,7 +10290,8 @@ function L.Line()
 	if db.levelsOff then return "players' levels: ElvUI's own, small and beside the guild (/bhud levels on)" end
 	if not L.ready then return "players' levels: this needs ElvUI's nameplates; without them the game shows its own" end
 	if L.lastError then return "players' levels: a fault while " .. L.lastError.where .. " (" .. L.lastError.text .. ")" end
-	return "players' levels: large, left of the bar, in the game's own difficulty colours (/bhud levels says which; /bhud levels off)"
+	local also = L.frames and L.tip and "target frame and tooltip" or L.frames and "target frame" or L.tip and "tooltip"
+	return "players' levels: large, left of the bar, in the game's own difficulty colours" .. (also and "; one the game holds back is red on ElvUI's " .. also .. " too" or "") .. " (/bhud levels says which; /bhud levels off)"
 end
 function L.Command(arg, Out)
 	local db = DB()
@@ -9954,16 +10327,16 @@ L.frame:SetScript("OnEvent", function(self, event)
 		say("players' levels now stand large at the left end of the bar, in the game's own difficulty colours; class colours stay as they are. A skull is a player whose level the game holds back. /bhud levels says which colour is which.")
 	end)
 end)
-BH_PAYLOAD_END_9
+BH_PAYLOAD_END_10
 }
 
-payload_10() {
-cat <<'BH_PAYLOAD_END_10'
--- BonhommeHUD 1.32.0 (23 Dec 2026): Missing.lua, a faded icon on a friend for the buff they do not have and you can cast.
+payload_11() {
+cat <<'BH_PAYLOAD_END_11'
+-- BonhommeHUD 1.37.2 (24 Dec 2026): Missing.lua, a faded icon on a friend for the buff they do not have and you can cast.
 -- /bhud missing.
 -- Plates.lua and Party.lua show the buffs you cast on them; this file shows the one that is not there.
 --
--- WHERE. On ElvUI's party frames, at the end of the friend's row of buffs, in dungeons and fights too; and on the nameplates of
+-- WHERE. On ElvUI's party frames, beside the friend's own buffs, in dungeons and fights too; and on the nameplates of
 -- your group and of the friendly player you target, where nameplates are open to addons (not in a dungeon, a raid or a
 -- battleground). Never on strangers you walk past: in a capital that would be an icon over nearly every head.
 --
@@ -9977,6 +10350,11 @@ cat <<'BH_PAYLOAD_END_10'
 -- (Blizzard_CustomAuraContainer.lua, 1.60.1.71619; which buffs on group members an addon may pick, by spell: any, always). The
 -- faded icon hangs from the row's left edge, inside a window of its own size. Buff missing: it fills the window. Buff there: the
 -- row pushes it out of the window. The game moves it; this file never learns which.
+--
+-- WHAT IT HANGS FROM (1.37.2). The end of the friend's own row of buffs, where that row is on. A fresh ElvUI on Forever has it off on party
+-- frames: it is never filled, never given a size, and what hung from it may not have shown at all. There the mark stands after the debuffs,
+-- which are on, and makes room when one comes; with neither row it hangs from the frame itself, which is always there. A row that grows to
+-- the left ends on the far side of the frame, so it is no place either.
 --
 -- WHAT IT COSTS. The rows are made once, for five frames and as many plates as are used. Once a second, only in a group or with a
 -- friendly player targeted, it looks who is dead, away or out of sight. Nothing runs on every frame.
@@ -10113,15 +10491,28 @@ local function Drop(mark)
 	mark.holder:Hide()
 	for _, s in ipairs(mark.all) do s.row:SetEnabled(false) end
 end
--- put on the end of a row of buffs, level with it: an empty row is one unit high, so the side ElvUI hangs the row by is the one to share
-local function Put(mark, parent, buffs, unit)
-	if mark.at ~= buffs then
-		mark.at = buffs
+-- a row of ElvUI's that is on in this profile and does not grow to the left
+local function Live(row) return type(row) == "table" and type(row.db) == "table" and row.db.enable == true and not tostring(row.initialAnchor):find("RIGHT") end
+-- where a mark goes: its point, what it hangs from, that one's point, how far. On the end of a row, level with it: an empty row is one unit
+-- high, so the side ElvUI hangs the row by is the one to share. On a frame without such a row: right of it, or above it where a friend stands there
+local function Spot(frame, above, ...)
+	for i = 1, select("#", ...) do
+		local row = select(i, ...)
+		if Live(row) then
+			local side = tostring(row.initialAnchor)
+			side = side:find("TOP") and "TOP" or side:find("BOTTOM") and "BOTTOM" or ""
+			return { side .. "LEFT", row, side .. "RIGHT", 2, 0 }
+		end
+	end
+	return above and { "BOTTOMLEFT", frame, "TOPLEFT", 0, 2 } or { "LEFT", frame, "RIGHT", 2, 0 }
+end
+local function Put(mark, parent, spot, unit)
+	local at = mark.at
+	if not at or at[1] ~= spot[1] or at[2] ~= spot[2] or at[3] ~= spot[3] then
+		mark.at = spot
 		mark.holder:SetParent(parent)
 		mark.holder:ClearAllPoints()
-		local side = tostring(buffs.initialAnchor or "BOTTOM")
-		side = side:find("TOP") and "TOP" or side:find("BOTTOM") and "BOTTOM" or ""
-		mark.holder:SetPoint(side .. "LEFT", buffs, side .. "RIGHT", 2, 0)
+		mark.holder:SetPoint(unpack(spot))
 	end
 	if mark.unit ~= unit or X.news then
 		mark.unit = unit
@@ -10150,11 +10541,11 @@ local function Ready()
 	if type(AnchorUtil) ~= "table" or type(AnchorUtil.FlowDirection) ~= "table" then X.none = "no flow layout" return false end
 	return true
 end
-local function New(list, key, buffs, size)
+local function New(list, key, beside, size)
 	local mark = list[key]
 	if not mark and X.none then return end
 	if not mark and call(InCombatLockdown) ~= true then
-		if type(buffs.size) == "number" and buffs.size > 0 then size = math.max(14, math.min(26, buffs.size)) end          -- as large as the icons it stands beside
+		if type(beside.size) == "number" and beside.size > 0 then size = math.max(14, math.min(26, beside.size)) end          -- as large as the icons it stands beside
 		local ok, made = pcall(Mark, size, X.mine)
 		if not ok then X.none = tostring(made) return end          -- this client will not have such a row: said once, tried once
 		mark = made
@@ -10168,14 +10559,20 @@ local function Whose(b)
 	local unit = type(b) == "table" and call(b.GetAttribute, b, "unit")
 	return not Secret(unit) and type(unit) == "string" and unit or nil
 end
+-- the party stands side by side, not one above the other (ElvUI's name for it is the way the group grows, "OUT_" from its middle)
+local function Abreast(b)
+	local way = type(b.db) == "table" and tostring(b.db.growthDirection):gsub("^OUT_", "") or ""
+	return way:find("^LEFT") ~= nil or way:find("^RIGHT") ~= nil
+end
 local function Frames(on)
 	on = on and InGroup()
 	for i = 1, 5 do
 		local b = rawget(_G, "ElvUF_PartyGroup1UnitButton" .. i)
 		local unit = on and Whose(b)
-		if unit and type(b.Buffs) == "table" and Yes(UnitExists, unit) then
-			local mark = New(X.frames, i, b.Buffs, FRAME_SIZE)
-			if mark then Put(mark, b, b.Buffs, unit) Look(mark) end
+		if unit and Yes(UnitExists, unit) then
+			local spot = Spot(b, Abreast(b), b.Buffs, b.Debuffs)
+			local mark = New(X.frames, i, spot[2], FRAME_SIZE)
+			if mark then Put(mark, b, spot, unit) Look(mark) end
 		elseif X.frames[i] then Drop(X.frames[i]) end
 	end
 end
@@ -10183,8 +10580,7 @@ local function PlateOf(unit)
 	local base = type(C_NamePlate) == "table" and call(C_NamePlate.GetNamePlateForUnit, unit)
 	local uf = type(base) == "table" and base.unitFrame
 	if type(uf) ~= "table" or uf.frameType ~= "FRIENDLY_PLAYER" then return end
-	local buffs = type(uf.AuraContainer) == "table" and uf.AuraContainer.Buffs or uf.Buffs
-	if type(buffs) == "table" then return uf, buffs end
+	return uf, type(uf.AuraContainer) == "table" and uf.AuraContainer.Buffs or uf.Buffs
 end
 local function Plates(on)
 	local group, target = on and InGroup(), on and Target()
@@ -10194,8 +10590,9 @@ local function Plates(on)
 		if unit == "target" and target or unit ~= "target" and group then uf, buffs = PlateOf(unit) end
 		if uf and not taken[uf] then          -- your target may be of your group: one mark on its plate
 			taken[uf] = true
-			local mark = New(X.plates, unit, buffs, PLATE_SIZE)
-			if mark then Put(mark, uf, buffs, unit) Look(mark) end
+			local spot = Spot(uf, true, buffs)
+			local mark = New(X.plates, unit, spot[2], PLATE_SIZE)
+			if mark then Put(mark, uf, spot, unit) Look(mark) end
 		elseif X.plates[unit] then Drop(X.plates[unit]) end
 	end
 end
@@ -10229,6 +10626,16 @@ local function Soon(wait)
 		X.Sync()
 		if again then again, X.news = false, true Soon(0.4) end
 	end)
+end
+
+-- a row of the party frames was switched on or off, moved or turned, in ElvUI's options or by /bhud party: the marks may hang from another one now
+do
+	local elv = rawget(_G, "ElvUI")
+	local E = type(elv) == "table" and type(elv[1]) == "table" and elv[1] or nil
+	local UF = E and type(E.GetModule) == "function" and call(E.GetModule, E, "UnitFrames", true)
+	if type(UF) == "table" and type(UF.Configure_Auras) == "function" and type(hooksecurefunc) == "function" then
+		hooksecurefunc(UF, "Configure_Auras", function(_, frame) if type(frame) == "table" and frame.unitframeType == "party" and X.mine and #X.mine > 0 then Soon(0.4) end end)
+	end
 end
 
 ---- /bhud missing ----
@@ -10271,13 +10678,13 @@ X.frame:SetScript("OnEvent", function(self, event)
 	elseif event == "PLAYER_TARGET_CHANGED" then if X.mine and #X.mine > 0 then Soon(0.05) end
 	else Soon(0.4) end          -- ElvUI hands its frames to the new group first
 end)
-BH_PAYLOAD_END_10
+BH_PAYLOAD_END_11
 }
 
-payload_11() {
-cat <<'BH_PAYLOAD_END_11'
+payload_12() {
+cat <<'BH_PAYLOAD_END_12'
 -- BonhommeHUD 1.32.0 (23 Dec 2026): Near.lua, your cast bar and your swing and wand bars right under your own bar. /bhud near.
--- On the ViewFinity S8 layout, where that bar stands under your feet (Under.lua).
+-- On the ViewFinity S8 layout, where that bar stands under your feet (Under.lua), and since 1.38.0 wherever /bhud around on puts it there.
 -- So what you cast and when you swing stands where your eyes are, not down at the unit frames.
 --
 -- WHAT IT DOES. ElvUI's cast bar hangs from your own bar's bottom edge, as wide as it and as high as your ElvUI profile has it,
@@ -10291,6 +10698,9 @@ cat <<'BH_PAYLOAD_END_11'
 -- frame it hangs in, which stays in its corner and still tells where ElvUI wants the bar. ElvUI writes those anchors itself at
 -- each update (Configure_Castbar), so this file looks again right after it does, and after each font ElvUI gives them. /bhud near off
 -- puts all of it back.
+-- WITHOUT ELVUI (1.38.0) it is the game's own cast bar, in its own look and height, as wide as your own bar. The game places that one anew
+-- at each cast (its lower frames are stacked by a container) and at each Edit Mode layout: right after it has, the bar is hung under yours
+-- again, and what the game wrote is kept, for /bhud near off. Locked to your unit frame in Edit Mode, or while Edit Mode is open, it is left alone.
 -- A cast bar is no protected frame, so it may move in a fight. Nothing here runs on every frame.
 
 local _, ns = ...
@@ -10318,10 +10728,16 @@ local function CastBar()
 	return type(c) == "table" and type(c.SetPoint) == "function" and type(c.GetPoint) == "function" and c or nil
 end
 
--- your own bar, on the layout where it stands under you
+-- without ElvUI's: the game's
+local function GameBar()
+	local c = rawget(_G, "PlayerCastingBarFrame")
+	return not CastBar() and type(c) == "table" and type(c.SetPoint) == "function" and type(c.ClearAllPoints) == "function" and type(c.GetPoint) == "function" and c or nil
+end
+
+-- your own bar, where it stands under you
 function N.Own()
 	local k, f, db = Core().S8Frames, rawget(_G, FRAME), DB()
-	return db and db.enabled ~= false and k and k.CanPlace(f) and call(Core().S8Active) == true and f or nil          -- enabled is false after /bhud revert
+	return db and db.enabled ~= false and k and k.CanPlace(f) and call(Core().Around or Core().S8Active) == true and f or nil          -- enabled is false after /bhud revert
 end
 -- the same, when the bars are to hang from it
 function N.Spot()
@@ -10408,11 +10824,101 @@ local function Back(cb)
 	cb:SetSize(at.w, at.h)
 end
 
+---- frames the game itself places: its own cast bar, and its rows of cooldown icons ----
+
+local kept = {}          -- frame -> on; points, w, h, scale: how the game has it
+local function Restores(f) return f.SetPointBase or f.SetPoint, f.ClearAllPointsBase or f.ClearAllPoints, f.SetScaleBase or f.SetScale end
+-- hang(f) puts it in our place, now and right after each time the game has put it in its own
+local function Keep(f, hang)
+	local k = kept[f] or {}
+	kept[f] = k
+	if k.on then hang(f) return end
+	k.on, k.points, k.w, k.h, k.scale = true, {}, Number(call(f.GetWidth, f)), Number(call(f.GetHeight, f)), Number(call(f.GetScale, f)) or 1
+	for i = 1, Number(call(f.GetNumPoints, f)) or 0 do k.points[i] = { f:GetPoint(i) } end
+	if not k.hooked and type(hooksecurefunc) == "function" then
+		k.hooked = true
+		hooksecurefunc(f, "ClearAllPoints", function() if k.on then k.points = {} end end)
+		hooksecurefunc(f, "SetPoint", function(_, ...)
+			if not k.on then return end
+			k.points[#k.points + 1] = { ... }
+			N.Guard("following the game", function() if N.Spot() then hang(f) end end)
+		end)
+	end
+	hang(f)
+end
+local function Release(f)
+	local k = kept[f]
+	if not k or not k.on then return end
+	k.on = nil
+	local set, clear, size = Restores(f)
+	clear(f)
+	for _, p in ipairs(k.points) do set(f, unpack(p)) end
+	if k.sized and k.w and k.h then f:SetSize(k.w, k.h) end
+	if k.scaled then size(f, k.scale) k.scaled = nil end
+end
+
+local TEXT, OUT = 12, 2          -- the game's cast bar has its text in a box this far under it, and a frame this far around it
+local function HangCast(cb)
+	local own, k, s = N.Spot(), kept[cb], Number(call(cb.GetScale, cb)) or 1
+	if s <= 0 then s = 1 end
+	local set, clear = Restores(cb)
+	local y = -(N.GAP / s + OUT)
+	k.sized, k.tall = true, (OUT + (Number(call(cb.GetHeight, cb)) or 11) + TEXT) * s
+	clear(cb)
+	set(cb, "TOPLEFT", own, "BOTTOMLEFT", 0, y)
+	set(cb, "TOPRIGHT", own, "BOTTOMRIGHT", 0, y)
+end
+local function Editing() local em = rawget(_G, "EditModeManagerFrame") return type(em) == "table" and call(em.IsEditModeActive, em) == true end
+local function Later(f) if Guarded(f) then N.frame:RegisterEvent("PLAYER_REGEN_ENABLED") return true end end
+local function GameCast()
+	local cb, own = GameBar(), N.Spot()
+	if not cb then return false end
+	if own and (cb.attachedToPlayerFrame == true or Editing()) then st.why = "it is locked to your unit frame in Edit Mode" own = nil end
+	if Later(cb) then return true end
+	if own then Keep(cb, HangCast) else Release(cb) end
+	return true
+end
+local function GameTall() local cb = GameBar() local k = cb and kept[cb] return k and k.on and k.tall or nil end
+
+-- the cooldown icons stand in a stack over the action bars in the game's own layout, where these bars go: right of your own bar instead,
+-- the large row beside it, the small one under that and the timed ones over it, no wider than the room there. A row you placed in Edit Mode
+-- is yours, and on the 4K layout they are where that has them
+local ROWS = { "EssentialCooldownViewer", "UtilityCooldownViewer", "BuffIconCooldownViewer" }
+function N.Takes(f)
+	if not N.Spot() or call(Core().S8Active) == true or type(f) ~= "table" then return false end
+	for _, name in ipairs(ROWS) do if f == rawget(_G, name) then return kept[f] ~= nil and kept[f].on == true or call(f.IsInDefaultPosition, f) == true end end
+	return false
+end
+local function Rows()
+	local first, room = rawget(_G, ROWS[1]), type(ns.Around) == "table" and Number(call(ns.Around.Side, 1)) or 0
+	local wide = 0
+	for _, name in ipairs(ROWS) do local f = rawget(_G, name) if N.Takes(f) then wide = math.max(wide, (Number(call(f.GetWidth, f)) or 0) * (kept[f] and kept[f].on and kept[f].scale or Number(call(f.GetScale, f)) or 1)) end end
+	local fit = wide > 0 and math.max(ns.Under and ns.Under.LEAST or 0.6, math.min(1, room / wide)) or 1
+	for i, name in ipairs(ROWS) do
+		local f = rawget(_G, name)
+		local ours = N.Takes(f) and not Editing()
+		if type(f) == "table" and type(f.SetPoint) == "function" and (ours or kept[f] and kept[f].on) and not Later(f) then
+			if ours then
+				Keep(f, function()
+					local own, set, clear, size = N.Spot(), Restores(f)
+					local beside = type(own.HealthBarsContainer) == "table" and own.HealthBarsContainer or own          -- not the bar itself: Under.lua gives what hangs on that its size
+					kept[f].scaled = true
+					size(f, kept[f].scale * fit)
+					clear(f)
+					if i == 1 or not N.Takes(first) then set(f, "TOPLEFT", beside, "TOPRIGHT", 6, 0)
+					elseif i == 2 then set(f, "TOPLEFT", first, "BOTTOMLEFT", 0, -2)
+					else set(f, "BOTTOMLEFT", first, "TOPLEFT", 0, 2) end
+				end)
+			else Release(f) end
+		end
+	end
+end
+
 -- the cast bar where it belongs now. fresh: ElvUI has just written its place, so what is there is ElvUI's
 local function Cast(fresh)
 	local cb, own = CastBar(), N.Spot()
 	st.why = nil
-	if not cb then st.at = nil st.why = "ElvUI's cast bar was not found" return end
+	if not cb then st.at = nil if not GameCast() then st.why = "no cast bar was found" end return end
 	if fresh then st.at = nil end
 	if own == nil and st.at == nil then return end
 	if Guarded(cb) then N.frame:RegisterEvent("PLAYER_REGEN_ENABLED") return end
@@ -10435,6 +10941,7 @@ local function Guard(where, f, ...)
 	if not ok then N.lastError = { where = where, text = tostring(err) } end
 	return ok
 end
+N.Guard = Guard
 
 local function Hook()
 	local uf = UF()
@@ -10446,6 +10953,7 @@ end
 -- called when the 4K layout comes or goes, at a login and by the command
 function N.Sync()
 	Guard("placing your cast bar", function() Hook() Cast(false) end)
+	Guard("placing the cooldown icons", Rows)
 	local sw = ns.Swing
 	if type(sw) == "table" and type(sw.Place) == "function" then Guard("placing the swing bars", sw.Place) end
 	Guard("matching the letters", Letters, true)
@@ -10454,16 +10962,17 @@ end
 
 -- how far the swing bars stand under the first place, now: under the cast bar while it shows
 function N.Lift()
-	if not st.at then return 0 end
-	local cb = CastBar()
+	local tall = st.at and st.at.tall or GameTall()
+	if not tall then return 0 end
+	local cb = CastBar() or GameBar()
 	local shown = cb and call(cb.IsShown, cb)
-	return not Secret(shown) and shown == true and st.at.tall + N.BETWEEN or 0
+	return not Secret(shown) and shown == true and tall + N.BETWEEN or 0
 end
 -- the height all of it may take under your own bar (Under.lua leaves that much room above the cooldown icons)
 function N.Room()
 	if not N.Spot() then return 0 end
 	local swing = type(ns.Swing) == "table" and call(ns.Swing.Room) or 0
-	local cast = st.at and st.at.tall or 0
+	local cast = st.at and st.at.tall or GameTall() or 0
 	if cast + swing == 0 then return 0 end
 	return N.GAP + cast + swing + (cast > 0 and swing > 0 and N.BETWEEN or 0)
 end
@@ -10474,10 +10983,10 @@ function N.Line()
 	local db = DB()
 	if not db then return "cast bar and swing bars: the settings are not loaded yet" end
 	if db.nearOff then return "cast bar and swing bars: in their own places (/bhud near on: right under your own bar)" end
-	if call(Core().S8Active) ~= true then return "cast bar and swing bars: in their own places. Under your own bar belongs to the ViewFinity S8 layout (/bhud s8)" end
+	if call(Core().Around or Core().S8Active) ~= true then return "cast bar and swing bars: in their own places. Under your own bar: /bhud around on, on any screen, or the ViewFinity S8 layout (/bhud s8)" end
 	if N.lastError then return "cast bar and swing bars: a fault while " .. N.lastError.where .. " (" .. N.lastError.text .. ")" end
 	if not N.Spot() then return "cast bar and swing bars: in their own places, your own bar was not found" end
-	return (st.at and "cast bar and swing bars: right under your own bar" or "swing bars right under your own bar; the cast bar stays in its place, " .. (st.why or "it was not looked at yet"))
+	return ((st.at or GameTall()) and "cast bar and swing bars: right under your own bar" or "swing bars right under your own bar; the cast bar stays in its place, " .. (st.why or "it was not looked at yet"))
 		.. " (/bhud near off: back in their own places)"
 end
 function N.Command(arg, Out)
@@ -10497,7 +11006,7 @@ local function News()
 	local new, off = {}, {}
 	local function add(text, word) new[#new + 1] = text off[#off + 1] = "/bhud " .. word .. " off" end
 	add("combat text on yourself", "text")
-	if N.Spot() then add("your own effects left of your own bar", "effects") add("your cast bar and swing bars under it", "near") end
+	if N.Spot() and call(Core().S8Active) == true then add("your own effects left of your own bar", "effects") add("your cast bar and swing bars under it", "near") end
 	add("a faded icon for the buff a friend is missing", "missing")
 	call(Core().Out, "new here: " .. table.concat(new, ", ") .. ". To stop one: " .. table.concat(off, ", ") .. ".")
 end
@@ -10509,11 +11018,11 @@ N.frame:SetScript("OnEvent", function(self, event)
 	C_Timer.After(1, N.Sync)          -- once ElvUI has made its frames
 	C_Timer.After(10, function() Guard("saying what is new", News) end)
 end)
-BH_PAYLOAD_END_11
+BH_PAYLOAD_END_12
 }
 
-payload_12() {
-cat <<'BH_PAYLOAD_END_12'
+payload_13() {
+cat <<'BH_PAYLOAD_END_13'
 -- BonhommeHUD 1.31.0 (23 Dec 2026): Party.lua, what you can take off and the buffs you cast, on party and raid frames. /bhud party.
 -- In a dungeon, a raid or a battleground the game draws friendly nameplates itself and lets no addon near them, so what they show
 -- elsewhere goes on the party frames.
@@ -10730,11 +11239,11 @@ frame:SetScript("OnEvent", function(self, event)
 	if event == "PLAYER_REGEN_ENABLED" then self:UnregisterEvent(event) end
 	C_Timer.After(event == "PLAYER_REGEN_ENABLED" and 2 or 6, function() Guard("at login", G.Login) end)          -- a moment after the nameplates
 end)
-BH_PAYLOAD_END_12
+BH_PAYLOAD_END_13
 }
 
-payload_13() {
-cat <<'BH_PAYLOAD_END_13'
+payload_14() {
+cat <<'BH_PAYLOAD_END_14'
 -- 1.16.0 (15 Dec 2026), the last pass. Fixed: herbs, ore, bars and stone in the reagent bag (the fifth bag slot, bag 5 in
 -- this client) are counted, where bags 0 to 4 alone were read; the first-login default and the panel no longer depend on
 -- the character's name being readable at PLAYER_LOGIN. Lighter: the panel is drawn again only when something it shows
@@ -11773,11 +12282,11 @@ ev:SetScript("OnEvent", function(_, event, a1, _a2, a3)
 		end
 	end
 end)
-BH_PAYLOAD_END_13
+BH_PAYLOAD_END_14
 }
 
-payload_14() {
-cat <<'BH_PAYLOAD_END_14'
+payload_15() {
+cat <<'BH_PAYLOAD_END_15'
 -- BonhommeHUD 1.32.0 (23 Dec 2026): Plates.lua, the buffs and debuffs on players' nameplates. /bhud plates.
 -- The ones that matter, on by default: on friends the buffs you cast or could cast and the debuffs you can take off; on enemies
 -- your own debuffs first, then the buffs you can take off, from the day you have the dispel.
@@ -12343,11 +12852,11 @@ frame:SetScript("OnEvent", function(self, event)
 	waiting = true
 	C_Timer.After(2, function() waiting = false Guard("when a spell was learnt", function() P.Login(true) end) end)
 end)
-BH_PAYLOAD_END_14
+BH_PAYLOAD_END_15
 }
 
-payload_15() {
-cat <<'BH_PAYLOAD_END_15'
+payload_16() {
+cat <<'BH_PAYLOAD_END_16'
 -- 1.13.1 (14 Dec 2026): "/bhud polestar slim": Polestar's window took up much of the left side of the screen. The one place this file writes Polestar's settings, and only when that command is
 -- typed: see SLIM below.
 -- BonhommeHUD 1.12.0 (14 Dec 2026): Polestar.lua, where BonhommeHUD meets Polestar, the free and open source levelling
@@ -12391,7 +12900,7 @@ ns = ns or {}
 local Bridge = {}
 ns.Polestar = Bridge
 
-local VERSION = "1.37.1"
+local VERSION = "1.39.0"
 Bridge.VERSION = VERSION           -- 1.16.0: /bhud check compares every file's version with the .toc's
 local SKIN_ID = "bonhomme"                 -- never changes: Polestar saves the choice under this id
 local WANT_API, WANT_SKIN_API = 1, 2
@@ -12803,11 +13312,11 @@ Start = function()
 end
 Bridge.Start = Start
 Start()
-BH_PAYLOAD_END_15
+BH_PAYLOAD_END_16
 }
 
-payload_16() {
-cat <<'BH_PAYLOAD_END_16'
+payload_17() {
+cat <<'BH_PAYLOAD_END_17'
 -- BonhommeHUD 1.37.0 (24 Dec 2026): Prices.lua, what an item usually asks at the auction house beside what it asks now. /bhud prices.
 -- For finding what is cheaper than usual, as herbs are after a drop. A part of this addon, not one more to install.
 --
@@ -13411,14 +13920,14 @@ end
 P.frame = CreateFrame("Frame")
 for _, e in ipairs(P.EVENTS) do pcall(P.frame.RegisterEvent, P.frame, e) end
 P.frame:SetScript("OnEvent", OnEvent)
-BH_PAYLOAD_END_16
+BH_PAYLOAD_END_17
 }
 
-payload_17() {
-cat <<'BH_PAYLOAD_END_17'
+payload_18() {
+cat <<'BH_PAYLOAD_END_18'
 # BonhommeHUD
 
-The newest (1.37.1) leaves ElvUI alone on a 4K screen of somebody without the HUD's ElvUI profiles. 1.37.0 remembers the auction prices you browse and shows, on an item's tooltip and in a list beside the auction house, what it asks now against what it asked on its other days (`Prices.lua`, `/bhud prices`). 1.36.1 keeps the guild off the end of a long name on nameplates, the icon of a cast off the portrait, and every portrait an icon with soft corners. 1.36.0 writes a player's level large at the left end of the nameplate, in the game's own difficulty colours, with a skull beside it when the game holds the level back; class colours stay as they are (`Levels.lua`, `/bhud levels`). 1.35.0 makes your own health and mana bar whole again, softens tooltips, bags and the character sheet (`Windows.lua`, `/bhud corners`) and the parts of nameplates, experience bar and cooldown rows that 1.34.0 left square, and puts the two side action bars level with the middle one on the ViewFinity S8 (`/bhud s8 level off` puts them back). 1.34.0 gives the whole screen the shape 1.33.1 gave the buffs: action buttons, the game's cooldown icons, cast, swing, experience and your own bars, unit frames and nameplates, ElvUI's own too, have softened corners and one edge (`Soft.lua`, `/bhud corners`, `/bhud corners test`), and `/bhud speed` takes a number you type upward as well. 1.33.1 gives a hit its school also when the game sends it late, every number one smooth outline (`fonts/`), the cast bar and swing bars letters as high as those on your own bar, and buff and debuff icons softened corners (`Round.lua`, `/bhud corners`). 1.33.0 gives the combat text on yourself its schools: a hit wears the colour of its school (physical tangerine, holy pale gold, fire red, nature lime, frost blue, shadow violet, arcane pink), a heal stays a mint number with a thick edge in the colour of its school, and a hit flies toward whoever most likely dealt it. 1.32.0 shows combat text on yourself (`Text.lua`, `/bhud text`), what is on you beside your own bar, with what is left of your shield (`Effects.lua`, `/bhud effects`), your cast bar and swing bars right under that bar (`Near.lua`, `/bhud near`), and a faded icon on a friend for the buff they are missing and you can cast (`Missing.lua`, `/bhud missing`); the time left no longer covers the small icons. Each goes off by itself with `off` after its command. 1.31.0 puts what a nameplate cannot show in a dungeon on your party frames: a debuff you can take off covers the friend's portrait, the buffs you cast stand beside the frame, and raid frames show the debuff (`Party.lua`, `/bhud party`, `/bhud party off`). 1.30.0 has your own health and mana bar follow your zoom on the ViewFinity S8: it stays under your feet, gets smaller where there is less room, steps aside for what matters more, and wears the look of your other frames (`Under.lua`, `/bhud under`). 1.29.0 has friendly nameplates on everywhere, with the buffs you cast or can cast and the debuffs you can take off, by class; on enemies your own debuffs come first, then the buffs you can dispel or purge once you know the spell. On the ViewFinity S8 your own health and mana bar stands under your character, and the camera is held at the furthest zoom the game takes. 1.28.0 shows the useful buffs and debuffs on players' nameplates, friendly and enemy (`Plates.lua`, `/bhud plates on`, `/bhud plates off`): crowd control with the time left, what you put on them, saves, what you can take off or purge. 1.27.0 puts 64 shortcuts on single presses for a console like the MX Creative Keypad: the best potion, bandage, food and so on that you carry, your class's buffs, and 36 emotes (`Keys.lua`, `/bhud keys`). 1.26.1 is 1.26.0 with the gold plan on the prices of 22 Dec 2026, 20:14 UTC. 1.26.0: on the ViewFinity S8 the 4K layout comes on at login by itself, on every character, and goes off on another screen; its places follow the real size of your action bars; `/bhud speed` is a 4K speed setting with an exact undo; the game's own swing bars are switched off, in Edit Mode too, and these bars have their look; your cast bar has each character's own class colour from the login on; the gold plan is larger there and on prices of 22 Dec 2026. Before that (1.25.0): the screen commands are safe on a key. `/bhud s8` and `/bhud auto` never move what you moved, never replace the copy of your original, refuse in a fight, a cast, a loading screen or on another screen, and say in one line what they did and how to go back; `/bhud back`, `/bhud s8 redo` and `/bhud s8 force` are new. Before that (1.24.0): the ViewFinity S8 layout with the real sizes of the bars and frames, so nothing sits on anything else; the profile is copied before the layout is written and `/bhud s8 undo` puts it back; what you move by hand stays; the damage meter keeps its Edit Mode size and every frame goes back on the Mac. Before that (1.23.1): first-login chat docking (`PositionChats` + `UpdateEditboxAnchors` + `RepositionChatDataPanels` after staggered `E:UpdateAll`), unclamped mover relocation, and `minimap.scale = 1` / `clusterDisable = true` polish on top of 1.23.0. Before that (1.23.0): bulletproof 4K ViewFinity S8 layout healing on `Bonhomme-S8` — automatically disables ElvUI's `eyefinity`/Multi-Monitor & `ultrawide` flags (which clamped `ElvUIParent` to `816px` on `3840x2160`), wipes stale movers, normalizes panel/minimap/aura/unitframe/databar sizes, enforces class colours + mint `#45E0A8`, places all 58 frames across the full `2560x1440` canvas with verified zero overlaps, and adds `/bhud reset-s8` to rebuild `Bonhomme-S8` cleanly from `Bonhomme-Mac`. Before that (1.22.0): full 4K ViewFinity S8 layout & placement pass on `Bonhomme-S8` — top-right Minimap and Buffs/Debuffs, right-edge Polestar below Minimap, unclipped top-left Personal Resource Display + Damage Meter stack (preserving Edit Mode `"dG"` on Mac), wider 640px XP bar with zero text overlap, symmetric centered Player/Target frames and action bars, and clean left-corridor Chat + Gold Plan; auto-applies once on login for existing `Bonhomme-S8` profiles and restores Mac positions on `/bhud mac` or `/bhud revert`. Before that (1.21.0): Samsung ViewFinity S8 (`LS32H80xU`, 32-inch 4K 60Hz HDMI) screen profile via `/bhud s8` (alias `/bhud viewfinity`) and resolution auto-detect via `/bhud auto`, with exact `0.5333` (1.5 px/unit) UI scale, auto-cloning from `Bonhomme-Mac` on first use, 60Hz HDMI + max camera zoom CVars restored on `/bhud mac` or `/bhud revert`, and automatic `/bhud sync` protection on 4K. Before that (1.20.0): the 31 client settings and the 11 class macros no longer need ElvUI. They apply on any ElvUI profile and with ElvUI not loaded, so dropping ElvUI later leaves them working; on a HUD profile nothing changes. Before that: the login pass, `/bhud all`. One chat line at every login says where the character stands (all set, or what is left); `/bhud all` does what is left (the shared look, the trim, Polestar's look and small window, the controller) and lists every part; `/bhud all check` lists only. Before that: `/bhud check`, the addon checking itself in the game (what loaded, what this game has and lacks, what failed this session), `/bhud help WORD`, a "did you mean" for a mistyped command, seven fixes and quieter handlers in a crowd. Before that, `/bhud sync` put all three characters on one profile with class colours. Every release is in `CHANGELOG.md`.
+The newest (1.39.0) puts the health, mana, cast and swing bars of somebody new under their character from the first login; `/bhud around off` puts everything back, and who had the addon before types `/bhud around on`. 1.38.0 made those bars work on any screen, with or without ElvUI. 1.37.2 writes a level the game holds back in red on ElvUI's target frame and tooltip too, shows the icon for a friend's missing buff on a fresh ElvUI profile, and gives nameplates the game's own full distance. 1.37.1 leaves ElvUI alone on a 4K screen of somebody without the HUD's ElvUI profiles. 1.37.0 remembers the auction prices you browse and shows, on an item's tooltip and in a list beside the auction house, what it asks now against what it asked on its other days (`Prices.lua`, `/bhud prices`). 1.36.1 keeps the guild off the end of a long name on nameplates, the icon of a cast off the portrait, and every portrait an icon with soft corners. 1.36.0 writes a player's level large at the left end of the nameplate, in the game's own difficulty colours, with a skull beside it when the game holds the level back; class colours stay as they are (`Levels.lua`, `/bhud levels`). 1.35.0 makes your own health and mana bar whole again, softens tooltips, bags and the character sheet (`Windows.lua`, `/bhud corners`) and the parts of nameplates, experience bar and cooldown rows that 1.34.0 left square, and puts the two side action bars level with the middle one on the ViewFinity S8 (`/bhud s8 level off` puts them back). 1.34.0 gives the whole screen the shape 1.33.1 gave the buffs: action buttons, the game's cooldown icons, cast, swing, experience and your own bars, unit frames and nameplates, ElvUI's own too, have softened corners and one edge (`Soft.lua`, `/bhud corners`, `/bhud corners test`), and `/bhud speed` takes a number you type upward as well. 1.33.1 gives a hit its school also when the game sends it late, every number one smooth outline (`fonts/`), the cast bar and swing bars letters as high as those on your own bar, and buff and debuff icons softened corners (`Round.lua`, `/bhud corners`). 1.33.0 gives the combat text on yourself its schools: a hit wears the colour of its school (physical tangerine, holy pale gold, fire red, nature lime, frost blue, shadow violet, arcane pink), a heal stays a mint number with a thick edge in the colour of its school, and a hit flies toward whoever most likely dealt it. 1.32.0 shows combat text on yourself (`Text.lua`, `/bhud text`), what is on you beside your own bar, with what is left of your shield (`Effects.lua`, `/bhud effects`), your cast bar and swing bars right under that bar (`Near.lua`, `/bhud near`), and a faded icon on a friend for the buff they are missing and you can cast (`Missing.lua`, `/bhud missing`); the time left no longer covers the small icons. Each goes off by itself with `off` after its command. 1.31.0 puts what a nameplate cannot show in a dungeon on your party frames: a debuff you can take off covers the friend's portrait, the buffs you cast stand beside the frame, and raid frames show the debuff (`Party.lua`, `/bhud party`, `/bhud party off`). 1.30.0 has your own health and mana bar follow your zoom on the ViewFinity S8: it stays under your feet, gets smaller where there is less room, steps aside for what matters more, and wears the look of your other frames (`Under.lua`, `/bhud under`). 1.29.0 has friendly nameplates on everywhere, with the buffs you cast or can cast and the debuffs you can take off, by class; on enemies your own debuffs come first, then the buffs you can dispel or purge once you know the spell. On the ViewFinity S8 your own health and mana bar stands under your character, and the camera is held at the furthest zoom the game takes. 1.28.0 shows the useful buffs and debuffs on players' nameplates, friendly and enemy (`Plates.lua`, `/bhud plates on`, `/bhud plates off`): crowd control with the time left, what you put on them, saves, what you can take off or purge. 1.27.0 puts 64 shortcuts on single presses for a console like the MX Creative Keypad: the best potion, bandage, food and so on that you carry, your class's buffs, and 36 emotes (`Keys.lua`, `/bhud keys`). 1.26.1 is 1.26.0 with the gold plan on the prices of 22 Dec 2026, 20:14 UTC. 1.26.0: on the ViewFinity S8 the 4K layout comes on at login by itself, on every character, and goes off on another screen; its places follow the real size of your action bars; `/bhud speed` is a 4K speed setting with an exact undo; the game's own swing bars are switched off, in Edit Mode too, and these bars have their look; your cast bar has each character's own class colour from the login on; the gold plan is larger there and on prices of 22 Dec 2026. Before that (1.25.0): the screen commands are safe on a key. `/bhud s8` and `/bhud auto` never move what you moved, never replace the copy of your original, refuse in a fight, a cast, a loading screen or on another screen, and say in one line what they did and how to go back; `/bhud back`, `/bhud s8 redo` and `/bhud s8 force` are new. Before that (1.24.0): the ViewFinity S8 layout with the real sizes of the bars and frames, so nothing sits on anything else; the profile is copied before the layout is written and `/bhud s8 undo` puts it back; what you move by hand stays; the damage meter keeps its Edit Mode size and every frame goes back on the Mac. Before that (1.23.1): first-login chat docking (`PositionChats` + `UpdateEditboxAnchors` + `RepositionChatDataPanels` after staggered `E:UpdateAll`), unclamped mover relocation, and `minimap.scale = 1` / `clusterDisable = true` polish on top of 1.23.0. Before that (1.23.0): bulletproof 4K ViewFinity S8 layout healing on `Bonhomme-S8` — automatically disables ElvUI's `eyefinity`/Multi-Monitor & `ultrawide` flags (which clamped `ElvUIParent` to `816px` on `3840x2160`), wipes stale movers, normalizes panel/minimap/aura/unitframe/databar sizes, enforces class colours + mint `#45E0A8`, places all 58 frames across the full `2560x1440` canvas with verified zero overlaps, and adds `/bhud reset-s8` to rebuild `Bonhomme-S8` cleanly from `Bonhomme-Mac`. Before that (1.22.0): full 4K ViewFinity S8 layout & placement pass on `Bonhomme-S8` — top-right Minimap and Buffs/Debuffs, right-edge Polestar below Minimap, unclipped top-left Personal Resource Display + Damage Meter stack (preserving Edit Mode `"dG"` on Mac), wider 640px XP bar with zero text overlap, symmetric centered Player/Target frames and action bars, and clean left-corridor Chat + Gold Plan; auto-applies once on login for existing `Bonhomme-S8` profiles and restores Mac positions on `/bhud mac` or `/bhud revert`. Before that (1.21.0): Samsung ViewFinity S8 (`LS32H80xU`, 32-inch 4K 60Hz HDMI) screen profile via `/bhud s8` (alias `/bhud viewfinity`) and resolution auto-detect via `/bhud auto`, with exact `0.5333` (1.5 px/unit) UI scale, auto-cloning from `Bonhomme-Mac` on first use, 60Hz HDMI + max camera zoom CVars restored on `/bhud mac` or `/bhud revert`, and automatic `/bhud sync` protection on 4K. Before that (1.20.0): the 31 client settings and the 11 class macros no longer need ElvUI. They apply on any ElvUI profile and with ElvUI not loaded, so dropping ElvUI later leaves them working; on a HUD profile nothing changes. Before that: the login pass, `/bhud all`. One chat line at every login says where the character stands (all set, or what is left); `/bhud all` does what is left (the shared look, the trim, Polestar's look and small window, the controller) and lists every part; `/bhud all check` lists only. Before that: `/bhud check`, the addon checking itself in the game (what loaded, what this game has and lacks, what failed this session), `/bhud help WORD`, a "did you mean" for a mistyped command, seven fixes and quieter handlers in a crowd. Before that, `/bhud sync` put all three characters on one profile with class colours. Every release is in `CHANGELOG.md`.
 
 1.13.1 adds `/bhud polestar slim`: Polestar's guide window small, see-through and hidden in a fight (`slim undo` puts it back). 1.13.0 makes the gold plan (`/bhud plan`) follow each character's professions. A character with Mining gets an ORE line (the ores its skill mines and what each sells for after the cut), a SMELT line (smelt or sell raw, from what the bars bring) and its ore, bars and stone counted in the bags; a character with Engineering gets an ENG line (the crafts it knows that pay, read from its own Engineering window, and one trainer recipe to aim for). Before, a character with neither Alchemy nor Herbalism got only the gold goal, which left Enthalpic's Mining and Engineering out. Prices: AHledger, PvP Horde US, 13 to 14 Dec 2026 (`plan/raw/`). Detail in `CHANGELOG.md`.
 
@@ -13429,11 +13938,11 @@ Before that: 1.11.0 puts every paladin blessing on one press (`Bless.lua`): the 
 
 This is LP's own addon for WoW Forever (Interface 16001). Type /bhud help in game. /bhud bars previews clean class, reaction and power colors for the unit frames. For a 3D head across the health bars, use ElvUI's own portrait: /bhud portrait elvui, then /reload (undo: /bhud portrait elvui undo). This addon's own portrait (/bhud portrait on) is off by default and stays off on any frame where ElvUI's portrait is on. CHANGELOG.md lists the changes.
 It never edits SavedVariables files. Any change to ElvUI is written while the game runs, through ElvUI's live settings, and can be undone.
-BH_PAYLOAD_END_17
+BH_PAYLOAD_END_18
 }
 
-payload_18() {
-cat <<'BH_PAYLOAD_END_18'
+payload_19() {
+cat <<'BH_PAYLOAD_END_19'
 -- BonhommeHUD 1.33.1 (23 Dec 2026): Round.lua, softened corners on buff and debuff icons and their borders. /bhud corners.
 -- The picture and its edge are rounded together.
 --
@@ -13557,11 +14066,11 @@ function R.Command(arg, Out)
 	elseif arg == "test" and ns.Soft then ns.Soft.Test(Out)
 	else Out("usage: /bhud corners  |  /bhud corners on  |  /bhud corners off  |  /bhud corners test") end
 end
-BH_PAYLOAD_END_18
+BH_PAYLOAD_END_19
 }
 
-payload_19() {
-cat <<'BH_PAYLOAD_END_19'
+payload_20() {
+cat <<'BH_PAYLOAD_END_20'
 # BonhommeHUD state record, format 1
 
 What `State.lua` keeps, when each part is read, and how it gets from the game to a page a Claude session can read.
@@ -13691,11 +14200,11 @@ Rules a reader can rely on:
 ## On the Mac
 
 `bash tools/bhud_state.sh` writes the pages now. `status` says how old everything is. `watch` describes, and `watch --apply` installs, one launchd agent that writes the pages each time the game writes its saved files; `unwatch --apply` removes it. `selftest` runs all of it on a made-up game folder. None of them writes in the game folder.
-BH_PAYLOAD_END_19
+BH_PAYLOAD_END_20
 }
 
-payload_20() {
-cat <<'BH_PAYLOAD_END_20'
+payload_21() {
+cat <<'BH_PAYLOAD_END_21'
 -- BonhommeHUD 1.34.0 (23 Dec 2026): Soft.lua, the rest of the screen in the shape Round.lua gave the buffs. /bhud corners.
 -- ElvUI's own pieces too, not this addon's alone, so that the screen reads as one.
 --
@@ -14328,11 +14837,11 @@ S.frame:SetScript("OnEvent", function()
 	for _, wait in ipairs({ 1, 5 }) do C_Timer.After(wait, function() Guard("looking at the screen", S.Look) end) end          -- ElvUI makes some of its frames late
 	C_Timer.After(6, function() Guard("a word on the corners", Tell) end)
 end)
-BH_PAYLOAD_END_20
+BH_PAYLOAD_END_21
 }
 
-payload_21() {
-cat <<'BH_PAYLOAD_END_21'
+payload_22() {
+cat <<'BH_PAYLOAD_END_22'
 -- BonhommeHUD 1.16.0 (15 Dec 2026), the last pass. Fixed: "/bhud state off" then "on" no longer books the gold that moved in
 -- between as one gain or loss under "other" (the ledger starts again from the gold you hold when it is switched on); the
 -- guide part takes BonhommeGuide's record for this character by name before it falls back to the first of its class.
@@ -14372,7 +14881,7 @@ local function HL() local h = ns.Highlight return h and h.Hex() or "dcdce4" end
 local State = {}
 ns.State = State
 
-local VERSION, SCHEMA = "1.37.1", 1
+local VERSION, SCHEMA = "1.39.0", 1
 State.VERSION = VERSION          -- 1.16.0: /bhud check compares every file's version with the .toc's
 -- how much of each list is kept; the saved file stays small and one read stays short
 local CAP = { spells = 400, quests = 40, objectives = 8, talents = 120, levels = 80, sessions = 60, factions = 150,
@@ -15719,11 +16228,11 @@ frame:SetScript("OnEvent", function(_, event, a, b, c3)
 	-- the note itself is behind pcall too: whatever broke the handler must not break out of here
 	if not good and db then pcall(function() db.lastError = { at = Now(), event = tostring(event), text = tostring(err):sub(1, 200) } end) end
 end)
-BH_PAYLOAD_END_21
+BH_PAYLOAD_END_22
 }
 
-payload_22() {
-cat <<'BH_PAYLOAD_END_22'
+payload_23() {
+cat <<'BH_PAYLOAD_END_23'
 -- BonhommeHUD 1.26.0 (22 Dec 2026). The game's Ranged and Main Hand bars stood on top of each other above ours. One bar for each
 -- weapon now, in Edit Mode too, and a wand timer closer to the game's own.
 --   * THE GAME'S OWN SWING BARS GO OFF BY THEMSELVES while any of these bars is on for the class: the game's option "Swing
@@ -16759,11 +17268,11 @@ function Swing.Command(arg, out, which)
 		out("usage: " .. cmd .. "  |  " .. cmd .. " on  |  " .. cmd .. " off  |  " .. cmd .. " auto  |  " .. cmd .. " test  |  " .. cmd .. " height 6-30  |  " .. cmd .. " look big|slim  |  " .. cmd .. " game on|off  |  " .. cmd .. " title on|off  |  " .. cmd .. " time on|off   (/bhud swing: main and off hand; /bhud wand: wand or ranged; on, off and auto per class; height, title and time for all three bars)")
 	end
 end
-BH_PAYLOAD_END_22
+BH_PAYLOAD_END_23
 }
 
-payload_23() {
-cat <<'BH_PAYLOAD_END_23'
+payload_24() {
+cat <<'BH_PAYLOAD_END_24'
 -- BonhommeHUD 1.33.1 (23 Dec 2026): Text.lua, scrolling combat text on yourself. /bhud text.
 -- What happens to you, in the colour of its school. Heals have theirs too without ever looking like damage, and a hit flies from
 -- you toward whoever dealt it.
@@ -17433,13 +17942,13 @@ T.frame:SetScript("OnEvent", function(_, event, a, b, c, _, d)
 	elseif event == "PLAYER_ENTERING_WORLD" then C_Timer.After(2, function() T.Sync() end)
 	elseif event == "ADDON_LOADED" and a == "Blizzard_CombatText" then C_Timer.After(0.5, function() T.Sync() end) end
 end)
-BH_PAYLOAD_END_23
+BH_PAYLOAD_END_24
 }
 
-payload_24() {
-cat <<'BH_PAYLOAD_END_24'
+payload_25() {
+cat <<'BH_PAYLOAD_END_25'
 -- BonhommeHUD 1.30.0 (23 Dec 2026): Under.lua, your own health and mana bar under your character, wherever the camera is.
--- /bhud under. On the ViewFinity S8 layout.
+-- /bhud under. On the ViewFinity S8 layout, and since 1.38.0 on any screen with /bhud around on (Around.lua).
 -- It stays under your feet as the camera moves, and takes a size that blocks neither the other nameplates nor the rest of the
 -- screen.
 --
@@ -17493,6 +18002,8 @@ local function Number(v) if not Secret(v) and type(v) == "number" and v == v and
 local function Core() return type(ns.Core) == "table" and ns.Core or {} end
 local function Kit() return Core().S8Frames end
 local function DB() local db = call(Core().DB) return type(db) == "table" and db or nil end
+-- it is to stand under you: the 4K layout is on this screen, or you asked for it (/bhud around on)
+local function On() return call(Core().Around or Core().S8Active) == true end
 local function Bar() local k, f = Kit(), rawget(_G, FRAME) return k and k.CanPlace(f) and f or nil end
 local function Shows(name) local f = rawget(_G, name) return type(f) == "table" and call(f.IsShown, f) == true end
 local function Editing() local em = rawget(_G, "EditModeManagerFrame") return type(em) == "table" and call(em.IsEditModeActive, em) == true end
@@ -17500,13 +18011,15 @@ local function Editing() local em = rawget(_G, "EditModeManagerFrame") return ty
 ---- the place ----
 
 -- zoom in yards (nil: the game did not say), inside, and which of the things that come and go are up; tall: 1, or more for a
--- taller race; height: the bar's own at full size; room: what your cast bar and swing bars take under it (Near.lua). Gives how far under the middle its top goes, and its size
-function U.Want(zoom, inside, stunned, button, tall, height, room)
+-- taller race; height: the bar's own at full size; room: what your cast bar and swing bars take under it (Near.lua); g: the distances of
+-- another screen (Around.lua). Gives how far under the middle its top goes, and its size
+function U.Want(zoom, inside, stunned, button, tall, height, room, g)
+	g = g or { k = 1, floor = U.FLOOR, button = U.BUTTON, stun = U.STUN }
 	if not zoom or inside then zoom = math.min(zoom or U.LOW, U.LOW) end
-	local feet = U.CAMERA * (tall or 1) / (zoom + 1)
-	local top, floor = feet + U.GAP, (button and U.BUTTON or U.FLOOR) - (room or 0)
-	if stunned then top = math.max(top, U.STUN) end
-	local size = U.FAR + (1 - U.FAR) * math.min(1, math.max(0, (feet - SMALL) / (LARGE - SMALL)))
+	local feet = U.CAMERA * g.k * (tall or 1) / (zoom + 1)
+	local top, floor = feet + U.GAP * g.k, (button and g.button or g.floor) - (room or 0)
+	if stunned then top = math.max(top, g.stun) end
+	local size = U.FAR + (1 - U.FAR) * math.min(1, math.max(0, (feet / g.k - SMALL) / (LARGE - SMALL)))
 	if top + height * size > floor then
 		size = math.max(U.LEAST, math.min(size, (floor - top) / height))
 		top = math.min(top, floor - height * size)         -- closer than that the feet come lower than there is room: just above the floor
@@ -17524,8 +18037,10 @@ local function Goal(f)
 	local base = scales[f] and scales[f].base or 1
 	local height = (Number(call(f.GetHeight, f)) or 0) * base
 	if height < 10 or height > 90 then height = 34 end
-	return U.Want(zoom, inside, Shows("LossOfControlFrame"), Shows("ExtraActionBarFrame") or Shows("ZoneAbilityFrame") or Shows("MainMenuBarVehicleLeaveButton"),
-		not Secret(race) and U.TALL[race] or 1, height, type(ns.Near) == "table" and Number(call(ns.Near.Room)) or 0)
+	local stunned, button = Shows("LossOfControlFrame"), Shows("ExtraActionBarFrame") or Shows("ZoneAbilityFrame") or Shows("MainMenuBarVehicleLeaveButton")
+	local room = type(ns.Near) == "table" and Number(call(ns.Near.Room)) or 0
+	local g = call(Core().S8Active) ~= true and type(ns.Around) == "table" and ns.Around.Ground(height, room, U.LEAST, stunned, button) or nil
+	return U.Want(zoom, inside, stunned, button, not Secret(race) and U.TALL[race] or 1, height, room, g)
 end
 
 ---- the frames: Edit Mode's own calls, the ones it wraps, so it is never told its layout changed ----
@@ -17583,7 +18098,7 @@ local function Free(f)
 end
 
 local function Check()
-	if Core().S8Active and not Core().S8Active() then U.Stop() if type(ns.Near) == "table" then call(ns.Near.Sync) end return end          -- another profile, or another screen
+	if not On() then U.Stop() if type(ns.Near) == "table" then call(ns.Near.Sync) end return end          -- another profile, or another screen
 	local f = Bar()
 	if not f or not Free(f) then return end
 	local top, size = Goal(f)
@@ -17710,12 +18225,12 @@ local function TakeOver(db)
 		.. "because the game does not say how close the ceiling pushes the camera. Drag it in Edit Mode and save, and it stays where you put it. /bhud under off stops it.")
 end
 
--- called whenever the 4K layout puts the game's own frames in their places: a login, a zone change, Edit Mode opened or closed
+-- called whenever the 4K layout, or Around.lua, puts the game's own frames in their places: a login, a zone change, Edit Mode opened or closed
 local function Begin()
 	local f, db = Bar(), DB()
 	if not f or not db or U.lastError then return end
 	if db.underOff then U.Stop() return end
-	TakeOver(db)
+	if call(Core().S8Active) == true then TakeOver(db) end
 	local ok, err = pcall(Dress, f)
 	if not ok then U.lookError = tostring(err) end
 	if Kit().Touched(f) then return end
@@ -17751,7 +18266,7 @@ function U.Line()
 	local db = DB()
 	if not db then return "your own bar: the settings are not loaded yet" end
 	if db.underOff then return "your own bar: where Edit Mode has it (/bhud under on: under your feet, following your zoom)" end
-	if not (Core().S8Active and Core().S8Active()) then return "your own bar: where Edit Mode has it. Following your zoom belongs to the ViewFinity S8 layout (/bhud s8)" end
+	if not On() then return "your own bar: where Edit Mode has it. Under your feet, following your zoom: /bhud around on, on any screen, or the ViewFinity S8 layout (/bhud s8)" end
 	if U.lastError then return "your own bar: stopped this session by a fault while " .. U.lastError.where .. " (" .. U.lastError.text .. ")" end
 	if Kit().Yours(SLOT) then return "your own bar: where you saved it in Edit Mode (/bhud under on: back under your feet, following your zoom)" end
 	local zoom, inside = Read()
@@ -17765,7 +18280,7 @@ function U.Command(arg, Out)
 	if arg == "on" then
 		db.underOff, U.lastError = nil, nil
 		if Kit().Yours(SLOT) then Kit().Free(SLOT) end
-		if Core().S8Active and Core().S8Active() then U.Start() end
+		if On() then U.Start() end
 		Out(U.Line())
 	elseif arg == "off" then
 		db.underOff = true
@@ -17778,11 +18293,11 @@ end
 U.frame = CreateFrame("Frame")
 U.frame:Hide()
 U.frame:SetScript("OnUpdate", function(_, dt) Guard("moving it", Glide, dt) end)
-BH_PAYLOAD_END_24
+BH_PAYLOAD_END_25
 }
 
-payload_25() {
-cat <<'BH_PAYLOAD_END_25'
+payload_26() {
+cat <<'BH_PAYLOAD_END_26'
 -- BonhommeHUD 1.15.0 (15 Dec 2026): Uniform.lua, /bhud sync.
 --
 -- One command brings every character to the same profile and colours: the class colour wherever something belongs to a
@@ -18209,11 +18724,11 @@ frame:SetScript("OnEvent", function(_, event)
 		if not ok then Say("sync failed: " .. tostring(err)) end
 	end)
 end)
-BH_PAYLOAD_END_25
+BH_PAYLOAD_END_26
 }
 
-payload_26() {
-cat <<'BH_PAYLOAD_END_26'
+payload_27() {
+cat <<'BH_PAYLOAD_END_27'
 -- BonhommeHUD 1.35.0 (23 Dec 2026): Windows.lua, tooltips, bags, the character sheet and the quest guide's notice in the shape of the rest.
 -- /bhud corners.
 -- Soft.lua gave bars, buttons and
@@ -18595,11 +19110,11 @@ do          -- another screen has other pixels: the edge is worked out again onc
 	local line = S.Line
 	function S.Line() local more = W.Line() return line() .. (more and ". " .. more or "") end
 end
-BH_PAYLOAD_END_26
+BH_PAYLOAD_END_27
 }
 
-payload_27() {
-unpack <<'BH_PAYLOAD_END_27'
+payload_28() {
+unpack <<'BH_PAYLOAD_END_28'
 AAACAAAAAAAAAAAAEAAQACAo//////////////+v////AP///wD///8A////AP///wD///8A////
 AP///wD///8A////AP///wD///8A////AP///+v/////////wP///wD///8A////AP///wD///8A
 ////AP///wD///8A////AP///wD///8A////AP///wD////N/////////+f///8A////AP///wD/
@@ -18619,11 +19134,11 @@ M////+r//////////////+f///9d////Av///wD///8A////AP///wD///8A////AP///wD///8A
 /6////8A////AP///wD///8A////AP///wD///8A////AP///yT///+c////9v//////////////
 ////////////////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///w////9a
 ////m////83////r/////w==
-BH_PAYLOAD_END_27
+BH_PAYLOAD_END_28
 }
 
-payload_28() {
-unpack <<'BH_PAYLOAD_END_28'
+payload_29() {
+unpack <<'BH_PAYLOAD_END_29'
 AAACAAAAAAAAAAAAEAAQACAo////AP///wD///8A////AP///wD///8A////AP///wD///8A////
 AP///wD///8A////AP///6///////////////wD///8A////AP///wD///8A////AP///wD///8A
 ////AP///wD///8A////AP///wD////A/////////+v///8A////AP///wD///8A////AP///wD/
@@ -18643,11 +19158,11 @@ AP///wL///9d////5///////////////6v///zP///8A////AP///wD///8A////AP///wD///8A
 /wD///////////////////////////////b///+c////JP///wD///8A////AP///wD///8A////
 AP///wD///8A/////////+v////N////m////1r///8P////AP///wD///8A////AP///wD///8A
 ////AP///wD///8A////AA==
-BH_PAYLOAD_END_28
+BH_PAYLOAD_END_29
 }
 
-payload_29() {
-unpack <<'BH_PAYLOAD_END_29'
+payload_30() {
+unpack <<'BH_PAYLOAD_END_30'
 AAACAAAAAAAAAAAAEAAQACAo////AP///wD///8A////AP///wD///8A////AP///wD///8A////
 AP///w////9a////m////83////r/////////wD///8A////AP///wD///8A////AP///wD///8A
 ////JP///5z////2//////////////////////////////8A////AP///wD///8A////AP///wD/
@@ -18667,11 +19182,11 @@ AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////m///////////
 /wD////r/////////8D///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////
 AP///wD///8A//////////////+v////AP///wD///8A////AP///wD///8A////AP///wD///8A
 ////AP///wD///8A////AA==
-BH_PAYLOAD_END_29
+BH_PAYLOAD_END_30
 }
 
-payload_30() {
-unpack <<'BH_PAYLOAD_END_30'
+payload_31() {
+unpack <<'BH_PAYLOAD_END_31'
 AAACAAAAAAAAAAAAEAAQACAo/////////+v////N////m////1r///8P////AP///wD///8A////
 AP///wD///8A////AP///wD///8A////AP//////////////////////////////9v///5z///8k
 ////AP///wD///8A////AP///wD///8A////AP///wD///+v////wP///+f/////////////////
@@ -18691,11 +19206,11 @@ AP///wD///8A////AP///wD///8A////AP///wD///90//////////////9a////AP///wD///8A
 /83///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////
 wP/////////r////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A
 ////AP///6///////////w==
-BH_PAYLOAD_END_30
+BH_PAYLOAD_END_31
 }
 
-payload_31() {
-unpack <<'BH_PAYLOAD_END_31'
+payload_32() {
+unpack <<'BH_PAYLOAD_END_32'
 AAACAAAAAAAAAAAAEAAQACAo////////////////////////////////////////////////////
 /////////////////////////////////////+v/////////////////////////////////////
 ///////////////////////////////////////////////N////////////////////////////
@@ -18715,11 +19230,11 @@ M////+r/////////////////////////////////////////////////////////AP///wD///8A
 //////8A////AP///wD///8A////AP///wD///8A////AP///yT///+c////9v//////////////
 ////////////////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///w////9a
 ////m////83////r/////w==
-BH_PAYLOAD_END_31
+BH_PAYLOAD_END_32
 }
 
-payload_32() {
-unpack <<'BH_PAYLOAD_END_32'
+payload_33() {
+unpack <<'BH_PAYLOAD_END_33'
 AAACAAAAAAAAAAAAEAAQACAo////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////+v/////////////////////////////////
@@ -18739,11 +19254,11 @@ AAACAAAAAAAAAAAAEAAQACAo////////////////////////////////////////////////////
 /wD///////////////////////////////b///+c////JP///wD///8A////AP///wD///8A////
 AP///wD///8A/////////+v////N////m////1r///8P////AP///wD///8A////AP///wD///8A
 ////AP///wD///8A////AA==
-BH_PAYLOAD_END_32
+BH_PAYLOAD_END_33
 }
 
-payload_33() {
-unpack <<'BH_PAYLOAD_END_33'
+payload_34() {
+unpack <<'BH_PAYLOAD_END_34'
 AAACAAAAAAAAAAAAEAAQACAo////AP///wD///8A////AP///wD///8A////AP///wD///8A////
 AP///w////9a////m////83////r/////////wD///8A////AP///wD///8A////AP///wD///8A
 ////JP///5z////2//////////////////////////////8A////AP///wD///8A////AP///wD/
@@ -18763,11 +19278,11 @@ AP///wD///8z////6v////////////////////////////////////////////////////////8A
 ///////r////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
 /////////////////////w==
-BH_PAYLOAD_END_33
+BH_PAYLOAD_END_34
 }
 
-payload_34() {
-unpack <<'BH_PAYLOAD_END_34'
+payload_35() {
+unpack <<'BH_PAYLOAD_END_35'
 AAACAAAAAAAAAAAAEAAQACAo/////////+v////N////m////1r///8P////AP///wD///8A////
 AP///wD///8A////AP///wD///8A////AP//////////////////////////////9v///5z///8k
 ////AP///wD///8A////AP///wD///8A////AP///wD/////////////////////////////////
@@ -18787,11 +19302,11 @@ AP///wD///8A////AP///wD///8A////AP//////////////////////////////9v///5z///8k
 /83/////////////////////////////////////////////////////////////////////////
 ///////////r////////////////////////////////////////////////////////////////
 /////////////////////w==
-BH_PAYLOAD_END_34
+BH_PAYLOAD_END_35
 }
 
-payload_35() {
-unpack <<'BH_PAYLOAD_END_35'
+payload_36() {
+unpack <<'BH_PAYLOAD_END_36'
 AAACAAAAAAAAAAAAIAAQACAo////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////r////////////////////////////
@@ -18829,11 +19344,11 @@ AP///wD///8A////AP///wD///8z////6v//////////////////////////////////////////
 ////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///w////9a////m////83/
 ///r///////////////r////zf///5v///9a////D////wD///8A////AP///wD///8A////AP//
 /wD///8A////AP///wA=
-BH_PAYLOAD_END_35
+BH_PAYLOAD_END_36
 }
 
-payload_36() {
-unpack <<'BH_PAYLOAD_END_36'
+payload_37() {
+unpack <<'BH_PAYLOAD_END_37'
 AAACAAAAAAAAAAAAEAAgACAo////AP///wD///8A////AP///wD///8A////AP///wD///8A////
 AP///w////9a////m////83////r/////////wD///8A////AP///wD///8A////AP///wD///8A
 ////JP///5z////2//////////////////////////////8A////AP///wD///8A////AP///wD/
@@ -18871,11 +19386,11 @@ AP///wD///8A////AP///wD///8K////jP////v/////////////////////////////////////
 ////AP///wD///8A////AP///wD///8A////AP///wD///8k////nP////b/////////////////
 /////////////wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8P////Wv//
 /5v////N////6/////8=
-BH_PAYLOAD_END_36
+BH_PAYLOAD_END_37
 }
 
-payload_37() {
-unpack <<'BH_PAYLOAD_END_37'
+payload_38() {
+unpack <<'BH_PAYLOAD_END_38'
 AAACAAAAAAAAAAAAEAAgACAo/////////+v////N////m////1r///8P////AP///wD///8A////
 AP///wD///8A////AP///wD///8A////AP//////////////////////////////9v///5z///8k
 ////AP///wD///8A////AP///wD///8A////AP///wD/////////////////////////////////
@@ -18913,11 +19428,11 @@ D///////////////////////////////////////////////////////////////////////////
 ///////////////////////////////2////nP///yT///8A////AP///wD///8A////AP///wD/
 //8A////AP/////////r////zf///5v///9a////D////wD///8A////AP///wD///8A////AP//
 /wD///8A////AP///wA=
-BH_PAYLOAD_END_37
+BH_PAYLOAD_END_38
 }
 
-payload_38() {
-unpack <<'BH_PAYLOAD_END_38'
+payload_39() {
+unpack <<'BH_PAYLOAD_END_39'
 AAACAAAAAAAAAAAAIAAQACAo////AP///wD///8A////AP///wD///8A////AP///wD///8A////
 AP///w////9a////m////83////r///////////////r////zf///5v///9a////D////wD///8A
 ////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD/
@@ -18955,11 +19470,11 @@ D////1r/////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
 //////////////////8=
-BH_PAYLOAD_END_38
+BH_PAYLOAD_END_39
 }
 
-payload_39() {
-unpack <<'BH_PAYLOAD_END_39'
+payload_40() {
+unpack <<'BH_PAYLOAD_END_40'
 AAACAAAAAAAAAAAAQABAACAo////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
@@ -19248,11 +19763,11 @@ WP///6n////5////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////w==
-BH_PAYLOAD_END_39
+BH_PAYLOAD_END_40
 }
 
-payload_40() {
-unpack <<'BH_PAYLOAD_END_40'
+payload_41() {
+unpack <<'BH_PAYLOAD_END_41'
 AAACAAAAAAAAAAAAEABAACAo////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
@@ -19326,11 +19841,11 @@ BP///wD///8A////AP///wD///8A////AP//////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
 /////////////w==
-BH_PAYLOAD_END_40
+BH_PAYLOAD_END_41
 }
 
-payload_41() {
-unpack <<'BH_PAYLOAD_END_41'
+payload_42() {
+unpack <<'BH_PAYLOAD_END_42'
 AAACAAAAAAAAAAAAEABAACAo////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
@@ -19404,11 +19919,11 @@ AP///wD///8A////AP///wD///8A////AP///wD///8A////BP///87/////////////////////
 ////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
 /////////////w==
-BH_PAYLOAD_END_41
+BH_PAYLOAD_END_42
 }
 
-payload_42() {
-unpack <<'BH_PAYLOAD_END_42'
+payload_43() {
+unpack <<'BH_PAYLOAD_END_43'
 AAACAAAAAAAAAAAAQABAACAo////AP///wD///8A////AP///wD///8A////AP///wH///9B////
 j////8n////t////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
@@ -19697,11 +20212,11 @@ s///////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////+3/
 ///J////j////0H///8B////AP///wD///8A////AP///wD///8A////AA==
-BH_PAYLOAD_END_42
+BH_PAYLOAD_END_43
 }
 
-payload_43() {
-unpack <<'BH_PAYLOAD_END_43'
+payload_44() {
+unpack <<'BH_PAYLOAD_END_44'
 AAACAAAAAAAAAAAAEABAACAo////AP///wD///8A////AP///wD///8A////AP///wD///8A////
 Av///zj///97////r////9b////w/////////wD///8A////AP///wD///8A////AP///wD///8U
 ////gP///+P///////////////////////////////////8A////AP///wD///8A////AP///wf/
@@ -19775,11 +20290,11 @@ AP///wD///8A////B////37////z//////////////////////////////////////////////8A
 ////AP///wD///8A////AP///wD///8A////FP///4D////j////////////////////////////
 ////////AP///wD///8A////AP///wD///8A////AP///wD///8A////Av///zj///97////r///
 /9b////w/////w==
-BH_PAYLOAD_END_43
+BH_PAYLOAD_END_44
 }
 
-payload_44() {
-unpack <<'BH_PAYLOAD_END_44'
+payload_45() {
+unpack <<'BH_PAYLOAD_END_45'
 AAACAAAAAAAAAAAAEABAACAo//////////D////W////r////3v///84////Av///wD///8A////
 AP///wD///8A////AP///wD///8A////AP///////////////////////////////////+P///+A
 ////FP///wD///8A////AP///wD///8A////AP///wD/////////////////////////////////
@@ -19853,11 +20368,11 @@ AP///wD///8A////AP///wD///8A////AP///////////////////////////////////+P///+A
 ///////////////////////////////j////gP///xT///8A////AP///wD///8A////AP///wD/
 //8A//////////D////W////r////3v///84////Av///wD///8A////AP///wD///8A////AP//
 /wD///8A////AA==
-BH_PAYLOAD_END_44
+BH_PAYLOAD_END_45
 }
 
-payload_45() {
-unpack <<'BH_PAYLOAD_END_45'
+payload_46() {
+unpack <<'BH_PAYLOAD_END_46'
 AAEAAAALAIAAAwAwT1MvMm6pDOYAAAE4AAAAYGNtYXBoIIczAAAEzAAAAd5nbHlm+/2WhQAACFQA
 AN0saGVhZG6/y/0AAAC8AAAANmhoZWEP/AYEAAAA9AAAACRobXR479/vpgAAAZgAAAM0bG9jYcNC
 +9gAAAa4AAABnG1heHAA2wD+AAABGAAAACBuYW1lNq9UQgAA5YAAAAJ0cG9zdP+fADIAAOf0AAAA
@@ -20901,11 +21416,11 @@ YwBlAG4AcwBlAGQAIAB1AG4AZABlAHIAIAB0AGgAZQAgAFMASQBMACAATwBwAGUAbgAgAEYAbwBu
 AHQAIABMAGkAYwBlAG4AcwBlACwAIABWAGUAcgBzAGkAbwBuACAAMQAuADEALgBoAHQAdABwAHMA
 OgAvAC8AbwBwAGUAbgBmAG8AbgB0AGwAaQBjAGUAbgBzAGUALgBvAHIAZwADAAAAAAAA/5wAMgAA
 AAAAAAAAAAAAAAAAAAAAAAAA
-BH_PAYLOAD_END_45
+BH_PAYLOAD_END_46
 }
 
-payload_46() {
-unpack <<'BH_PAYLOAD_END_46'
+payload_47() {
+unpack <<'BH_PAYLOAD_END_47'
 AAEAAAALAIAAAwAwT1MvMm6pDOYAAAE4AAAAYGNtYXBoIIczAAAEzAAAAd5nbHlm4w3bMgAACFQA
 AOf0aGVhZG6/y/0AAAC8AAAANmhoZWEP/AaGAAAA9AAAACRobXR4761WfgAAAZgAAAM0bG9jYSFR
 XHsAAAa4AAABnG1heHAA3QD4AAABGAAAACBuYW1lNsdUYwAA8EgAAAJ0cG9zdP+fADIAAPK8AAAA
@@ -21997,11 +22512,11 @@ ZgB0AHcAYQByAGUAIABpAHMAIABsAGkAYwBlAG4AcwBlAGQAIAB1AG4AZABlAHIAIAB0AGgAZQAg
 AFMASQBMACAATwBwAGUAbgAgAEYAbwBuAHQAIABMAGkAYwBlAG4AcwBlACwAIABWAGUAcgBzAGkA
 bwBuACAAMQAuADEALgBoAHQAdABwAHMAOgAvAC8AbwBwAGUAbgBmAG8AbgB0AGwAaQBjAGUAbgBz
 AGUALgBvAHIAZwADAAAAAAAA/5wAMgAAAAAAAAAAAAAAAAAAAAAAAAAA
-BH_PAYLOAD_END_46
+BH_PAYLOAD_END_47
 }
 
-payload_47() {
-unpack <<'BH_PAYLOAD_END_47'
+payload_48() {
+unpack <<'BH_PAYLOAD_END_48'
 AAEAAAALAIAAAwAwT1MvMm6pDOYAAAE4AAAAYGNtYXBoIIczAAAEzAAAAd5nbHlmvOKZzgAACFQA
 AEe2aGVhZG6/y/0AAAC8AAAANmhoZWEP/AbgAAAA9AAAACRobXR476adwwAAAZgAAAM0bG9jYXLs
 hSIAAAa4AAABnG1heHAA2wBbAAABGAAAACBuYW1lOFNVugAAUAwAAAKAcG9zdP+fADIAAFKMAAAA
@@ -22374,11 +22889,11 @@ AGUAbgBzAGUAZAAgAHUAbgBkAGUAcgAgAHQAaABlACAAUwBJAEwAIABPAHAAZQBuACAARgBvAG4A
 dAAgAEwAaQBjAGUAbgBzAGUALAAgAFYAZQByAHMAaQBvAG4AIAAxAC4AMQAuAGgAdAB0AHAAcwA6
 AC8ALwBvAHAAZQBuAGYAbwBuAHQAbABpAGMAZQBuAHMAZQAuAG8AcgBnAAMAAAAAAAD/nAAyAAAA
 AAAAAAAAAAAAAAAAAAAAAAA=
-BH_PAYLOAD_END_47
+BH_PAYLOAD_END_48
 }
 
-payload_48() {
-cat <<'BH_PAYLOAD_END_48'
+payload_49() {
+cat <<'BH_PAYLOAD_END_49'
 Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -22472,91 +22987,93 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
-BH_PAYLOAD_END_48
+BH_PAYLOAD_END_49
 }
 
 payload_for() {
   case "$1" in
     "All.lua") payload_0 ;;
-    "Bless.lua") payload_1 ;;
-    "BonhommeHUD.lua") payload_2 ;;
-    "BonhommeHUD.toc") payload_3 ;;
-    "CHANGELOG.md") payload_4 ;;
-    "Check.lua") payload_5 ;;
-    "Effects.lua") payload_6 ;;
-    "Haptics.lua") payload_7 ;;
-    "Keys.lua") payload_8 ;;
-    "Levels.lua") payload_9 ;;
-    "Missing.lua") payload_10 ;;
-    "Near.lua") payload_11 ;;
-    "Party.lua") payload_12 ;;
-    "Plan.lua") payload_13 ;;
-    "Plates.lua") payload_14 ;;
-    "Polestar.lua") payload_15 ;;
-    "Prices.lua") payload_16 ;;
-    "README.md") payload_17 ;;
-    "Round.lua") payload_18 ;;
-    "STATE.md") payload_19 ;;
-    "Soft.lua") payload_20 ;;
-    "State.lua") payload_21 ;;
-    "Swing.lua") payload_22 ;;
-    "Text.lua") payload_23 ;;
-    "Under.lua") payload_24 ;;
-    "Uniform.lua") payload_25 ;;
-    "Windows.lua") payload_26 ;;
-    "art/ArcBL.tga") payload_27 ;;
-    "art/ArcBR.tga") payload_28 ;;
-    "art/ArcTL.tga") payload_29 ;;
-    "art/ArcTR.tga") payload_30 ;;
-    "art/CutBL.tga") payload_31 ;;
-    "art/CutBR.tga") payload_32 ;;
-    "art/CutTL.tga") payload_33 ;;
-    "art/CutTR.tga") payload_34 ;;
-    "art/EndB.tga") payload_35 ;;
-    "art/EndL.tga") payload_36 ;;
-    "art/EndR.tga") payload_37 ;;
-    "art/EndT.tga") payload_38 ;;
-    "art/Hole.tga") payload_39 ;;
-    "art/HoleL.tga") payload_40 ;;
-    "art/HoleR.tga") payload_41 ;;
-    "art/Round.tga") payload_42 ;;
-    "art/SideL.tga") payload_43 ;;
-    "art/SideR.tga") payload_44 ;;
-    "fonts/Edge.ttf") payload_45 ;;
-    "fonts/Line.ttf") payload_46 ;;
-    "fonts/Number.ttf") payload_47 ;;
-    "fonts/OFL.txt") payload_48 ;;
+    "Around.lua") payload_1 ;;
+    "Bless.lua") payload_2 ;;
+    "BonhommeHUD.lua") payload_3 ;;
+    "BonhommeHUD.toc") payload_4 ;;
+    "CHANGELOG.md") payload_5 ;;
+    "Check.lua") payload_6 ;;
+    "Effects.lua") payload_7 ;;
+    "Haptics.lua") payload_8 ;;
+    "Keys.lua") payload_9 ;;
+    "Levels.lua") payload_10 ;;
+    "Missing.lua") payload_11 ;;
+    "Near.lua") payload_12 ;;
+    "Party.lua") payload_13 ;;
+    "Plan.lua") payload_14 ;;
+    "Plates.lua") payload_15 ;;
+    "Polestar.lua") payload_16 ;;
+    "Prices.lua") payload_17 ;;
+    "README.md") payload_18 ;;
+    "Round.lua") payload_19 ;;
+    "STATE.md") payload_20 ;;
+    "Soft.lua") payload_21 ;;
+    "State.lua") payload_22 ;;
+    "Swing.lua") payload_23 ;;
+    "Text.lua") payload_24 ;;
+    "Under.lua") payload_25 ;;
+    "Uniform.lua") payload_26 ;;
+    "Windows.lua") payload_27 ;;
+    "art/ArcBL.tga") payload_28 ;;
+    "art/ArcBR.tga") payload_29 ;;
+    "art/ArcTL.tga") payload_30 ;;
+    "art/ArcTR.tga") payload_31 ;;
+    "art/CutBL.tga") payload_32 ;;
+    "art/CutBR.tga") payload_33 ;;
+    "art/CutTL.tga") payload_34 ;;
+    "art/CutTR.tga") payload_35 ;;
+    "art/EndB.tga") payload_36 ;;
+    "art/EndL.tga") payload_37 ;;
+    "art/EndR.tga") payload_38 ;;
+    "art/EndT.tga") payload_39 ;;
+    "art/Hole.tga") payload_40 ;;
+    "art/HoleL.tga") payload_41 ;;
+    "art/HoleR.tga") payload_42 ;;
+    "art/Round.tga") payload_43 ;;
+    "art/SideL.tga") payload_44 ;;
+    "art/SideR.tga") payload_45 ;;
+    "fonts/Edge.ttf") payload_46 ;;
+    "fonts/Line.ttf") payload_47 ;;
+    "fonts/Number.ttf") payload_48 ;;
+    "fonts/OFL.txt") payload_49 ;;
     *) return 1 ;;
   esac
 }
 
 payload_sha() {
   case "$1" in
-    "All.lua") echo f624f4fd49991fba9bebb1dcfffd72a800704dee5aa7483222a8ce073b38f620 ;;
+    "All.lua") echo 9e59df58a30ea3a9549c3919ec3bd1e6f6a0ac1b635f02cb84e2f7c11971f975 ;;
+    "Around.lua") echo 80c723d9ecdfa76ab356db96e4cdfdf5ac170d65744bf78b87f67e1542aaabdc ;;
     "Bless.lua") echo 8211eec9c2ab044977ae9fd123582bd670f2e1c7749d6ec8c2914c48c0201c6e ;;
-    "BonhommeHUD.lua") echo 87bcf2826e75d9438d41764e7431d959aaeeeb2131c936beab9bc5213c5ca0e6 ;;
-    "BonhommeHUD.toc") echo 1a43b922a30dd21e07cd61d792797b29dce2708a1a3c749343dc1170bc63f5ad ;;
-    "CHANGELOG.md") echo 28faf477f9dc16e77e55b22b2d8b43b226b834a0d1dcac88e14c3b97f3f8c87f ;;
-    "Check.lua") echo 573edf457dd36dac4b9544a8fac0f3ee94a84bc5a86693bd65303847ea8ea0cd ;;
-    "Effects.lua") echo a1b4758defb475bd3c031cbc5e96dc904ba34aa41cb1649f9fc788aecb070c9c ;;
+    "BonhommeHUD.lua") echo 98b2d66ddaddb27d2c4b531f059063dea89ed0adc8a8fc985b399716188ea7a2 ;;
+    "BonhommeHUD.toc") echo 3c262a6ac999b39237279c756e3f40c30380f005640087158c1240efba62d237 ;;
+    "CHANGELOG.md") echo bc02e44d53a4eb50ad576e0dd5cb0c993cd74212d6b006a24da37304bded76b1 ;;
+    "Check.lua") echo d7b783728383ff9f5c62efb375e51036d6f2a2cd6375eba344cfd2a21048fdc8 ;;
+    "Effects.lua") echo b64be24f63e1469b830049570a9197ec83f5137acbda1fcbf758bf028e28ee47 ;;
     "Haptics.lua") echo 2d39ad4d549bc11080f205fc4784eda6867e28095df8c3a145aa81c64270f1aa ;;
     "Keys.lua") echo 2bdb9749ad837a3a33a98c909edbb4dbaa4793b91815c5853c7f5cf8eee09a16 ;;
-    "Levels.lua") echo 107e40fc15b87ba6d67d5768b4b99577e3dabb8ef5eb33ab2bcc0302390febcb ;;
-    "Missing.lua") echo 14f83e68b7ba5ab8c92c2b981d05a913a9d33162b9484abe33ff4f79ace01b15 ;;
-    "Near.lua") echo f33f53cddcdfdf53dbd48ad1131ddef7cc3aebce36805e6c8b5e64c0a7086dad ;;
+    "Levels.lua") echo c2538f27aed088e81a70c1945be736bf4395aa6eada70b6e6741d73d7ccdfa93 ;;
+    "Missing.lua") echo e2ac320b65e87f17c273429d0d152c894f642304645c334cd4b15364956f9ed4 ;;
+    "Near.lua") echo a0c95ef778249c9ff50ecac223c89de2841d5286d24e9a7becd330d2d76cbba1 ;;
     "Party.lua") echo 26a3006fa7b27cbebb21498065cf08681a1734fb452e54d3d17f8dbd7acae45f ;;
     "Plan.lua") echo 69152ea01cd46f8ec1d1e0dc477ff92a347ebe27205127b4adeb45df22d0689c ;;
     "Plates.lua") echo b3a0a835ff671e1f36ff4bc27a69a6acff139281b51b5063b4c9b0a37ecbc8ba ;;
-    "Polestar.lua") echo c7cd360fde547486b53e1d76bec7a76d4b4d50e23a43a1441bd0c3feff7cc722 ;;
+    "Polestar.lua") echo d2ef35118818d26ea3c9f1302ec085c968825ee3588e1f57414855736ca4f26c ;;
     "Prices.lua") echo 7eefdd34bb7279604904deaa016cb370218059de97bfe02ba1bb57b483b8bf2c ;;
-    "README.md") echo 10ca93e0d4199c97f3b3336808e2499e3e9705cdfc7ce4d72c662eefdca0f5c5 ;;
+    "README.md") echo ea0fffe17d203b2d566dfdcaffc189ebabf4bace9d64eb194176aad08cd70371 ;;
     "Round.lua") echo 9dedf31b486c03fbab750c47e2e3f49a945af003b34094b3dd5a95e83c2c8cef ;;
     "STATE.md") echo c64c1bb791c3d40d786bb39d0e5eb19ce8fd05b7161328e2209b1dd7f6933fbf ;;
     "Soft.lua") echo 943adf301ccb24f78c5b06b053d2a51f008a9a816cf07474873d1e494bae7e5a ;;
-    "State.lua") echo 849c0b8f629be7618b0c831915a878bc89330ba8919a8ca4179a99c9da229e41 ;;
+    "State.lua") echo 6e9daa656a7120c41d5ef130c802ed7780ba8683051e554ca3a35824e58c2de1 ;;
     "Swing.lua") echo de010f3119c678ba0387f3e6c696d1f5331574d7defa7876be6bd296d48823d1 ;;
     "Text.lua") echo edd5eb87f92e727401395f594583a9de214f7b45d834c0814f799a6f6cc39189 ;;
-    "Under.lua") echo 3985ab7529259e525adf37609979bda97fb7d7356ece77d70eaefe747ffe7342 ;;
+    "Under.lua") echo 13fb927357a825865af1c8a2b05974f4333e85c7eb6443144c707946f79dbbac ;;
     "Uniform.lua") echo 2978b078b1763701399593900da25da93f21f2bb693dd916cc99fba22f0d35fd ;;
     "Windows.lua") echo 43abfbc0c90c77803128f656ba0f0884d3b015f497e46462742be947e7670a78 ;;
     "art/ArcBL.tga") echo 88e63fde581a00c16b22cf97c9bf3dc3eff5d2c2d0f358987602c0f99685f6d0 ;;
@@ -22584,7 +23101,7 @@ payload_sha() {
     *) echo "" ;;
   esac
 }
-PAYLOAD_FILES="All.lua Bless.lua BonhommeHUD.lua BonhommeHUD.toc CHANGELOG.md Check.lua Effects.lua Haptics.lua Keys.lua Levels.lua Missing.lua Near.lua Party.lua Plan.lua Plates.lua Polestar.lua Prices.lua README.md Round.lua STATE.md Soft.lua State.lua Swing.lua Text.lua Under.lua Uniform.lua Windows.lua art/ArcBL.tga art/ArcBR.tga art/ArcTL.tga art/ArcTR.tga art/CutBL.tga art/CutBR.tga art/CutTL.tga art/CutTR.tga art/EndB.tga art/EndL.tga art/EndR.tga art/EndT.tga art/Hole.tga art/HoleL.tga art/HoleR.tga art/Round.tga art/SideL.tga art/SideR.tga fonts/Edge.ttf fonts/Line.ttf fonts/Number.ttf fonts/OFL.txt"
+PAYLOAD_FILES="All.lua Around.lua Bless.lua BonhommeHUD.lua BonhommeHUD.toc CHANGELOG.md Check.lua Effects.lua Haptics.lua Keys.lua Levels.lua Missing.lua Near.lua Party.lua Plan.lua Plates.lua Polestar.lua Prices.lua README.md Round.lua STATE.md Soft.lua State.lua Swing.lua Text.lua Under.lua Uniform.lua Windows.lua art/ArcBL.tga art/ArcBR.tga art/ArcTL.tga art/ArcTR.tga art/CutBL.tga art/CutBR.tga art/CutTL.tga art/CutTR.tga art/EndB.tga art/EndL.tga art/EndR.tga art/EndT.tga art/Hole.tga art/HoleL.tga art/HoleR.tga art/Round.tga art/SideL.tga art/SideR.tga fonts/Edge.ttf fonts/Line.ttf fonts/Number.ttf fonts/OFL.txt"
 # a case statement inside $( ) is a syntax error in bash 3.2: keep it in a function
 NFILES=$(echo "$PAYLOAD_FILES" | wc -w | tr -d ' ')
 LAST_FILE=$(echo "$PAYLOAD_FILES" | awk '{print $NF}')

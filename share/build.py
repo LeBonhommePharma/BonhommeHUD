@@ -12,6 +12,7 @@ What it writes, and all that would be public:
   win                        share/win.ps1, what "irm URL/win | iex" runs
   index.html                 share/page.html, the page at URL: the right line for each computer, with a Copy button. It takes its
                              colours, letters and logo from the site it stands on (/tokens.css, /assets/)
+  art/                       share/page/art, the pictures of that page
   latest.txt                 the version on offer and the SHA-256 of its zip
   BonhommeHUD-<version>.zip  the add-on's folder as the game reads it: every file of addons/BonhommeHUD but its .md
                              pages and PlanData.lua, with LICENSE and share/READ-ME.txt
@@ -98,8 +99,12 @@ def main(argv):
         if HOME not in text:
             sys.exit('%s does not name %s' % (src, HOME))
         (out / dst).write_bytes((text.replace(HOME, home)).encode('ascii'))
-    for p in sorted(out.iterdir()):
-        print('%9d  %s' % (p.stat().st_size, p.name))
+    (out / 'art').mkdir()
+    for p in sorted((SHARE / 'page' / 'art').iterdir()):
+        (out / 'art' / p.name).write_bytes(p.read_bytes())
+    for p in sorted(out.rglob('*')):
+        if p.is_file():
+            print('%9d  %s' % (p.stat().st_size, p.relative_to(out).as_posix()))
     return 0
 
 

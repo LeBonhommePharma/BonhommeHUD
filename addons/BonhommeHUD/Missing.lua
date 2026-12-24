@@ -1,8 +1,8 @@
--- BonhommeHUD 1.32.0 (23 Dec 2026): Missing.lua, a faded icon on a friend for the buff they do not have and you can cast.
+-- BonhommeHUD 1.37.2 (24 Dec 2026): Missing.lua, a faded icon on a friend for the buff they do not have and you can cast.
 -- /bhud missing.
 -- Plates.lua and Party.lua show the buffs you cast on them; this file shows the one that is not there.
 --
--- WHERE. On ElvUI's party frames, at the end of the friend's row of buffs, in dungeons and fights too; and on the nameplates of
+-- WHERE. On ElvUI's party frames, beside the friend's own buffs, in dungeons and fights too; and on the nameplates of
 -- your group and of the friendly player you target, where nameplates are open to addons (not in a dungeon, a raid or a
 -- battleground). Never on strangers you walk past: in a capital that would be an icon over nearly every head.
 --
@@ -16,6 +16,11 @@
 -- (Blizzard_CustomAuraContainer.lua, 1.60.1.71619; which buffs on group members an addon may pick, by spell: any, always). The
 -- faded icon hangs from the row's left edge, inside a window of its own size. Buff missing: it fills the window. Buff there: the
 -- row pushes it out of the window. The game moves it; this file never learns which.
+--
+-- WHAT IT HANGS FROM (1.37.2). The end of the friend's own row of buffs, where that row is on. A fresh ElvUI on Forever has it off on party
+-- frames: it is never filled, never given a size, and what hung from it may not have shown at all. There the mark stands after the debuffs,
+-- which are on, and makes room when one comes; with neither row it hangs from the frame itself, which is always there. A row that grows to
+-- the left ends on the far side of the frame, so it is no place either.
 --
 -- WHAT IT COSTS. The rows are made once, for five frames and as many plates as are used. Once a second, only in a group or with a
 -- friendly player targeted, it looks who is dead, away or out of sight. Nothing runs on every frame.
@@ -152,15 +157,28 @@ local function Drop(mark)
 	mark.holder:Hide()
 	for _, s in ipairs(mark.all) do s.row:SetEnabled(false) end
 end
--- put on the end of a row of buffs, level with it: an empty row is one unit high, so the side ElvUI hangs the row by is the one to share
-local function Put(mark, parent, buffs, unit)
-	if mark.at ~= buffs then
-		mark.at = buffs
+-- a row of ElvUI's that is on in this profile and does not grow to the left
+local function Live(row) return type(row) == "table" and type(row.db) == "table" and row.db.enable == true and not tostring(row.initialAnchor):find("RIGHT") end
+-- where a mark goes: its point, what it hangs from, that one's point, how far. On the end of a row, level with it: an empty row is one unit
+-- high, so the side ElvUI hangs the row by is the one to share. On a frame without such a row: right of it, or above it where a friend stands there
+local function Spot(frame, above, ...)
+	for i = 1, select("#", ...) do
+		local row = select(i, ...)
+		if Live(row) then
+			local side = tostring(row.initialAnchor)
+			side = side:find("TOP") and "TOP" or side:find("BOTTOM") and "BOTTOM" or ""
+			return { side .. "LEFT", row, side .. "RIGHT", 2, 0 }
+		end
+	end
+	return above and { "BOTTOMLEFT", frame, "TOPLEFT", 0, 2 } or { "LEFT", frame, "RIGHT", 2, 0 }
+end
+local function Put(mark, parent, spot, unit)
+	local at = mark.at
+	if not at or at[1] ~= spot[1] or at[2] ~= spot[2] or at[3] ~= spot[3] then
+		mark.at = spot
 		mark.holder:SetParent(parent)
 		mark.holder:ClearAllPoints()
-		local side = tostring(buffs.initialAnchor or "BOTTOM")
-		side = side:find("TOP") and "TOP" or side:find("BOTTOM") and "BOTTOM" or ""
-		mark.holder:SetPoint(side .. "LEFT", buffs, side .. "RIGHT", 2, 0)
+		mark.holder:SetPoint(unpack(spot))
 	end
 	if mark.unit ~= unit or X.news then
 		mark.unit = unit
@@ -189,11 +207,11 @@ local function Ready()
 	if type(AnchorUtil) ~= "table" or type(AnchorUtil.FlowDirection) ~= "table" then X.none = "no flow layout" return false end
 	return true
 end
-local function New(list, key, buffs, size)
+local function New(list, key, beside, size)
 	local mark = list[key]
 	if not mark and X.none then return end
 	if not mark and call(InCombatLockdown) ~= true then
-		if type(buffs.size) == "number" and buffs.size > 0 then size = math.max(14, math.min(26, buffs.size)) end          -- as large as the icons it stands beside
+		if type(beside.size) == "number" and beside.size > 0 then size = math.max(14, math.min(26, beside.size)) end          -- as large as the icons it stands beside
 		local ok, made = pcall(Mark, size, X.mine)
 		if not ok then X.none = tostring(made) return end          -- this client will not have such a row: said once, tried once
 		mark = made
@@ -207,14 +225,20 @@ local function Whose(b)
 	local unit = type(b) == "table" and call(b.GetAttribute, b, "unit")
 	return not Secret(unit) and type(unit) == "string" and unit or nil
 end
+-- the party stands side by side, not one above the other (ElvUI's name for it is the way the group grows, "OUT_" from its middle)
+local function Abreast(b)
+	local way = type(b.db) == "table" and tostring(b.db.growthDirection):gsub("^OUT_", "") or ""
+	return way:find("^LEFT") ~= nil or way:find("^RIGHT") ~= nil
+end
 local function Frames(on)
 	on = on and InGroup()
 	for i = 1, 5 do
 		local b = rawget(_G, "ElvUF_PartyGroup1UnitButton" .. i)
 		local unit = on and Whose(b)
-		if unit and type(b.Buffs) == "table" and Yes(UnitExists, unit) then
-			local mark = New(X.frames, i, b.Buffs, FRAME_SIZE)
-			if mark then Put(mark, b, b.Buffs, unit) Look(mark) end
+		if unit and Yes(UnitExists, unit) then
+			local spot = Spot(b, Abreast(b), b.Buffs, b.Debuffs)
+			local mark = New(X.frames, i, spot[2], FRAME_SIZE)
+			if mark then Put(mark, b, spot, unit) Look(mark) end
 		elseif X.frames[i] then Drop(X.frames[i]) end
 	end
 end
@@ -222,8 +246,7 @@ local function PlateOf(unit)
 	local base = type(C_NamePlate) == "table" and call(C_NamePlate.GetNamePlateForUnit, unit)
 	local uf = type(base) == "table" and base.unitFrame
 	if type(uf) ~= "table" or uf.frameType ~= "FRIENDLY_PLAYER" then return end
-	local buffs = type(uf.AuraContainer) == "table" and uf.AuraContainer.Buffs or uf.Buffs
-	if type(buffs) == "table" then return uf, buffs end
+	return uf, type(uf.AuraContainer) == "table" and uf.AuraContainer.Buffs or uf.Buffs
 end
 local function Plates(on)
 	local group, target = on and InGroup(), on and Target()
@@ -233,8 +256,9 @@ local function Plates(on)
 		if unit == "target" and target or unit ~= "target" and group then uf, buffs = PlateOf(unit) end
 		if uf and not taken[uf] then          -- your target may be of your group: one mark on its plate
 			taken[uf] = true
-			local mark = New(X.plates, unit, buffs, PLATE_SIZE)
-			if mark then Put(mark, uf, buffs, unit) Look(mark) end
+			local spot = Spot(uf, true, buffs)
+			local mark = New(X.plates, unit, spot[2], PLATE_SIZE)
+			if mark then Put(mark, uf, spot, unit) Look(mark) end
 		elseif X.plates[unit] then Drop(X.plates[unit]) end
 	end
 end
@@ -268,6 +292,16 @@ local function Soon(wait)
 		X.Sync()
 		if again then again, X.news = false, true Soon(0.4) end
 	end)
+end
+
+-- a row of the party frames was switched on or off, moved or turned, in ElvUI's options or by /bhud party: the marks may hang from another one now
+do
+	local elv = rawget(_G, "ElvUI")
+	local E = type(elv) == "table" and type(elv[1]) == "table" and elv[1] or nil
+	local UF = E and type(E.GetModule) == "function" and call(E.GetModule, E, "UnitFrames", true)
+	if type(UF) == "table" and type(UF.Configure_Auras) == "function" and type(hooksecurefunc) == "function" then
+		hooksecurefunc(UF, "Configure_Auras", function(_, frame) if type(frame) == "table" and frame.unitframeType == "party" and X.mine and #X.mine > 0 then Soon(0.4) end end)
+	end
 end
 
 ---- /bhud missing ----

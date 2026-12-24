@@ -11,6 +11,7 @@ WHAT IT CHANGES BY ITSELF
   At the first login it sets some of the game's own settings (nameplates, targeting, mouseover casting, combat
   text) and gives a priest, a paladin or a shaman a few macros. It keeps what was there before.
   /bhud revert, typed twice within 15 seconds, puts the settings back.
+  For somebody new it also moves your bars and icons around your character. /bhud around off puts those back.
 
 IN THE GAME
   /bhud help       every command
@@ -25,7 +26,8 @@ GOOD TO KNOW
   The gold plan (/bhud plan) is not in this copy.
 
 TO REMOVE IT
-  Type /bhud revert twice first, log out, then delete the BonhommeHUD folder.
+  Type /bhud revert twice first, or your own health and mana bar stays on the screen: the game keeps that switch itself.
+  Then log out and delete the BonhommeHUD folder.
 
 CREDITS
   Letters: made from Manrope by the Manrope Project Authors, SIL Open Font License 1.1 (fonts/OFL.txt).

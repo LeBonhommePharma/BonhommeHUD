@@ -15,7 +15,9 @@ What it proves, in the mock game (BonhommeHUD.lua alone, then the whole .toc for
   6. saved values behave as before: a value remembered earlier is kept, not replaced; /bhud revert without ElvUI puts
      back every setting, writes no ElvUI table, reloads nothing, and nothing comes back by itself afterwards;
      /bhud apply turns it on again; /bhud friendly off holds without ElvUI;
-  7. what the addon says: /bhud status, /bhud apply, /bhud all and /bhud check name the three cases.
+  7. what the addon says: /bhud status, /bhud apply, /bhud all and /bhud check name the three cases;
+  8. 1.37.2: how far away nameplates show is the game's own distance, whatever that is: for who comes new, for who still has
+     the 41 of 1.37.1 and before, for who has more, on every character, with /bhud revert, and where the game does not say.
 Mock game under Lua 5.1, no game needed. Exit 1 when a check fails."""
 import os
 import re
@@ -28,6 +30,10 @@ from state_mock import StateWorld  # noqa: E402
 # ---- the lists, read from the addon itself so the test follows them ------------------------------------------------
 cv_block = SOURCE.split('local CVARS = {', 1)[1].split('\n}\n', 1)[0]
 CVARS = re.findall(r'^\s*\{ "(\w+)", "([^"]*)", "[AC]" \},', cv_block, re.M)
+# those that get the game's own value: here the ones of the client's own list of settings (1.60.1.71139)
+GAME_OWN = {'nameplateMaxDistance': '45.000000'}
+OWN = re.findall(r'^\s*\{ "(\w+)", false, "[AC]", "[^"]*" \},', cv_block, re.M)
+CVARS += [(n, GAME_OWN[n]) for n in OWN]
 bit_block = SOURCE.split('local BITS = {', 1)[1].split('\n}\n', 1)[0]
 BITNAMES = re.findall(r'^\s*\{ "(\w+)", \{', bit_block, re.M)
 mac_block = SOURCE.split('local MACROS = {', 1)[1].split('\n}\n', 1)[0]
@@ -49,6 +55,7 @@ OLD_SOURCE = SOURCE.replace(NEW_ACTIVE, OLD_ACTIVE)
 
 # every client setting the addon knows, at a value it does not want; the bit settings unset (read as false)
 ALL_CVARS = 'for _, n in ipairs({%s}) do cvars[n] = "x" end\n' % ', '.join('"%s"' % n for n, _ in CVARS)
+ALL_CVARS += 'game = {%s} C_CVar.GetCVarDefault = function(n) return game[n] end for n in pairs(game) do cvars[n] = "20" end\n' % ', '.join('%s = "%s"' % x for x in GAME_OWN.items())
 NO_ELVUI = 'ElvUI = nil ElvDB = nil\n'
 # a CreateMacro or EditMacro in a fight is counted, as the client would refuse it
 COUNT_COMBAT = r'''
@@ -299,5 +306,64 @@ s = whole('current = "Default"\n')
 s.clear()
 s.slash('check')
 check('7 /bhud check on another profile: says the settings are on and the HUD\'s look is not', s.said('client settings and macros are on, the HUD\'s look is not in use'), True)
+
+# ---- 8. how far away nameplates show ---------------------------------------------------------------------------------
+print("== 8. nameplates show as far away as the game's own setting")
+FAR, ME = 'nameplateMaxDistance', 'Bonhomme Entropic'
+
+
+def far(now, before=None, own='"45.000000"', extra=''):
+    """a login of somebody whose client has `now`; `before`: what an earlier version of the addon had kept of it for the account"""
+    return world('game.%s = %s cvars.%s = %s\n' % (FAR, own, FAR, now) + ('BonhommeHUDDB.prev = { A = { %s = "%s" } }\n' % (FAR, before) if before else '') + extra)
+
+
+def reverted(w):
+    w.slash('revert')
+    w.run('clock = clock + 1')
+    w.slash('revert')
+    return w.ev('cvars.' + FAR)
+
+
+def kept(w):
+    return w.ev('BonhommeHUDDB.prev["%s"] and BonhommeHUDDB.prev["%s"].%s' % (ME, ME, FAR))
+
+
+w = far('"45.000000"')
+check('8 a client as the game made it: nothing written, nothing kept', (w.ev('cvars.' + FAR), kept(w)), ('45.000000', None))
+w = far('"20"')
+check('8 somebody with less: the game\'s own distance, and theirs is kept', (w.ev('cvars.' + FAR), kept(w)), ('45.000000', '20'))
+check('8 ... /bhud revert: theirs again', reverted(w), '20')
+w = far('"60"')
+check('8 somebody with more: left alone, before and after /bhud revert', (w.ev('cvars.' + FAR), kept(w), reverted(w)), ('60', None, '60'))
+w = far('"41"', '45.000000')
+check('8 our 41 from 1.37.1, saved, over the game\'s own: the game\'s own again', w.ev('cvars.' + FAR), '45.000000')
+check('8 ... and /bhud revert gives that, not 41', reverted(w), '45.000000')
+w = far('"41"', '30')
+check('8 our 41 over somebody\'s 30: the game\'s own now, /bhud revert gives the 30', (w.ev('cvars.' + FAR), reverted(w)), ('45.000000', '30'))
+w = far('"41"')
+check('8 our 41, and what was before it is lost: /bhud revert gives the game\'s own, never our number', (w.ev('cvars.' + FAR), reverted(w)), ('45.000000', '45.000000'))
+w = far('"41"', '45.000000')
+w.run('cvars.%s = "41" surname2 = "Other" function UnitName() return "Bonhomme", "Other" end' % FAR)
+w.login()
+check('8 the setting is kept by the game for each character: the next one is put right at its own login', (w.ev('cvars.' + FAR), w.ev('BonhommeHUDDB.prev["Bonhomme Other"].' + FAR)), ('45.000000', '45.000000'))
+w = far('"41"', '45.000000', own='"70"')
+check('8 the game changes its mind: its new distance, none is written in the addon', w.ev('cvars.' + FAR), '70')
+w = far('"41"', '20', own='"20"')
+check('8 a version of the game that starts nearer: what you have stays', w.ev('cvars.' + FAR), '41')
+for label, own, extra in (('no word', 'nil', ''), ('no number', '"far"', ''), ('an error', 'nil', 'C_CVar.GetCVarDefault = function() error("no") end\n'), ('no such call', 'nil', 'C_CVar.GetCVarDefault = nil\n')):
+    w = far('"41"', '45.000000', own=own, extra=extra)
+    check('8 the game does not say (%s): nothing written, no fault, the rest applied' % label,
+          (w.ev('cvars.' + FAR), said(w, 'hit an error'), [n for n in wanted_cvars(w) if n != FAR], reverted(w)), ('41', False, [], '45.000000'))
+w = far('"41"', '45.000000', extra='combat = true\n')
+check('8 a login in a fight: it waits', w.ev('cvars.' + FAR), '41')
+w.run('combat = false')
+w.fire('PLAYER_REGEN_ENABLED')
+check('8 ... and comes when it ends', w.ev('cvars.' + FAR), '45.000000')
+w = far('"41"', '45.000000', extra='do local set = C_CVar.SetCVar C_CVar.SetCVar = function(n, v) if n ~= "%s" then set(n, v) end end end\n' % FAR)
+w.clear()
+w.slash('status')
+check('8 a client that takes no such value: /bhud status names it', said(w, FAR), True)
+w = world('cvars.%s = nil\n' % FAR)
+check('8 a client without the setting: no fault', said(w, 'hit an error'), False)
 
 finish()

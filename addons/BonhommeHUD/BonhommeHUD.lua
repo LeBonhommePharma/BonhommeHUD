@@ -1,4 +1,8 @@
--- BonhommeHUD 1.37.1 (24 Dec 2026): on a computer without the HUD's own ElvUI profiles the 4K layout leaves ElvUI alone (S8.Ours).
+-- BonhommeHUD 1.39.0 (24 Dec 2026): your health, mana, cast and swing bars under your character on any screen, with or without ElvUI
+-- (Around.lua, /bhud around on); on by itself for somebody new, never for who had this addon before.
+-- 1.37.2: a level the game holds back is red on ElvUI's target frame and tooltip too (Levels.lua); the icon for a missing
+-- buff shows on a fresh ElvUI (Missing.lua); nameplates show as far away as the game's own setting (Util.Own).
+-- 1.37.1: on a computer without the HUD's own ElvUI profiles the 4K layout leaves ElvUI alone (S8.Ours).
 -- 1.37.0: Prices.lua (/bhud prices), what an item usually asks at the auction house beside what it asks now: on its
 -- tooltip, and for all you browsed in a list beside the window. It hears what you look at; it searches, posts and bids nothing.
 -- BonhommeHUD 1.36.1 (23 Dec 2026): a player's level on the nameplate, large at the left end of the bar and in the game's own difficulty
@@ -181,7 +185,7 @@ local MAC_PROFILE = "Bonhomme-Mac"
 local MAC_PVP_PROFILE = "Bonhomme-Mac-PvP"
 -- 1.21.0: Samsung ViewFinity S8 (LS32H80xU, 32" 3840x2160 @ 60Hz HDMI). Cloned from Bonhomme-Mac on first /bhud s8.
 local S8_PROFILE = "Bonhomme-S8"
-local VERSION = "1.37.1"
+local VERSION = "1.39.0"
 
 -- 1.6.0: falls back to the global functions instead of erroring at load if C_CVar is ever missing
 local CV = type(C_CVar) == "table" and C_CVar or {}
@@ -206,10 +210,10 @@ local CVARS = {
 	{ "nameplateTargetRadialPosition", "1", "A" },
 	{ "nameplateTopInset", "0.08", "A" },
 	{ "nameplateBottomInset", "0.22", "A" },
-	-- 1.2.2: nameplates were loading at the client default (20 yd). 41 is the Classic ceiling;
-	-- if Forever raised or lowered it, TrySet's readback reports the refusal rather than
-	-- leaving a silently wrong value behind.
-	{ "nameplateMaxDistance", "41", "A" },
+	-- 1.37.2: how far away nameplates show. false is the game's own value, asked from the game (Util.Own). From 1.2.2 to 1.37.1
+	-- this said 41, the furthest there is in another version of the game: Forever starts further out than that, so 41 took some
+	-- of it away. The old number stands here only so that it is known for ours where it is still found.
+	{ "nameplateMaxDistance", false, "C", "41" },
 	{ "nameplateSelectedScale", "1.15", "C" },
 	-- 1.2.2 INPUT. A press in the middle of a strafe that does nothing is almost always
 	-- the action firing on key RELEASE: while you are steering, the release lands in a different
@@ -446,7 +450,7 @@ function Util.Distance(a, b)
 	return prev[lb]
 end
 -- the first words /bhud answers to, for "did you mean" (the old spellings are left out: nobody is sent to one)
-Util.WORDS = { "status", "help", "all", "check", "mac", "s8", "auto", "back", "desk", "tv", "pvp", "apply", "revert", "friendly", "colors", "plates", "party", "under", "near", "effects", "text", "missing", "levels", "prices", "corners", "bars", "cast", "lowhp", "trim",
+Util.WORDS = { "status", "help", "all", "check", "mac", "s8", "auto", "back", "desk", "tv", "pvp", "apply", "revert", "friendly", "colors", "plates", "party", "around", "under", "near", "effects", "text", "missing", "levels", "prices", "corners", "bars", "cast", "lowhp", "trim",
 	"portrait", "panels", "swing", "wand", "fps", "speed", "quiet", "loud", "bless", "plan", "state", "polestar" }
 -- the known word nearest to a mistyped one, when it is near enough to be meant (one edit in a short word, two in a longer)
 function Util.Nearest(word)
@@ -725,6 +729,17 @@ local function SetOne(name, value, scope)
 	end
 end
 
+-- 1.37.2: a setting that gets the game's own value. What is higher already stays, and where the game does not say, nothing is written.
+-- `before` is what the list said until now. Found on a character, it is this addon's and not yours, so what /bhud revert has to
+-- give back there is the value from before the addon came (it was kept for the whole account then), or else the game's own
+function Util.Own(name, scope, before)
+	local ok, own = pcall(CV.GetCVarDefault or _G.GetCVarDefault, name)
+	local cur, full = tonumber(GetCVar(name)), ok and tonumber(own) or nil
+	if not (cur and full) or cur >= full then return end
+	if Same(cur, before) then Remember(scope == "C" and charKey or "A", name, db.prev.A and db.prev.A[name] or own) end
+	SetOne(name, own, scope)
+end
+
 local function SetBits(name, bits)
 	if GetCVar(name) == nil or not GetBit or not SetBit then db.missing[name] = true return end
 	for index, want in pairs(bits) do
@@ -744,9 +759,10 @@ local function Apply()
 	for i = 1, #CVARS do
 		local name = CVARS[i][1]
 		local want = over and over[name] or CVARS[i][2]
+		if not want then Util.Own(name, CVARS[i][3], CVARS[i][4]) end
 		-- 1.7.0 (P-B4): /bhud friendly off keeps friendly player plates off; default stays on (20 Nov). 1.28.0: or off in cities
 		if name == "nameplateShowFriendlyPlayers" and not Util.FriendlyWanted() then want = "0" end
-		SetOne(name, want, CVARS[i][3])
+		if want then SetOne(name, want, CVARS[i][3]) end
 	end
 	for i = 1, #BITS do
 		SetBits(BITS[i][1], BITS[i][2])
@@ -1372,7 +1388,7 @@ function S8.EditSaved()
 	local names = {}
 	for slot, global in pairs(S8.FRAMES) do
 		local f = rawget(_G, global)
-		if f and S8.touched[f] then
+		if f and S8.touched[f] and (S8.On() or slot == "Personal Resource Display") then          -- 1.38.0: under your character on any screen it is that one alone
 			db.s8Free = type(db.s8Free) == "table" and db.s8Free or {}
 			db.s8Free[slot] = true
 			S8.orig[slot] = nil
@@ -1383,6 +1399,7 @@ function S8.EditSaved()
 	end
 	S8.touched = {}
 	if #names == 0 then return end
+	if not S8.On() then Out("yours now: your own health and mana bar stays where you put it, and what hangs from it stays with it. /bhud around on brings it back under your character.") return end
 	table.sort(names)
 	Out("yours now, the 4K layout leaves it where you put it: " .. table.concat(names, ", ") .. ". Edit Mode keeps one place for every screen, so the Mac shows it there too. /bhud reset-s8 starts over."
 		.. (S8.Yours("Personal Resource Display") and " /bhud under on brings your own bar back under your feet." or ""))
@@ -1458,17 +1475,19 @@ end
 function S8.Hook()
 	if S8.hooked or type(hooksecurefunc) ~= "function" then return end
 	S8.hooked = true
-	local function again() S8.ApplyNative() end
+	local function again() S8.ApplyNative() if NS and NS.Around then NS.Around.Again() end end
+	-- 1.38.0: the 4K layout holds the frames, or your own bar stands under you on another screen (Around.lua)
+	local function held() return S8.On() and not (db and db.s8Hold) or NS ~= nil and NS.Around ~= nil and NS.Around.On() end
 	local em = rawget(_G, "EditModeManagerFrame")
 	for _, name in ipairs({ "UpdateLayoutInfo", "ExitEditMode" }) do
 		if type(em) == "table" and type(em[name]) == "function" then S8.Try("watch Edit Mode", hooksecurefunc, em, name, again) end
 	end
 	if type(em) == "table" and type(em.EnterEditMode) == "function" then
-		S8.Try("watch Edit Mode", hooksecurefunc, em, "EnterEditMode", function() if NS and NS.Under and S8.On() and not (db and db.s8Hold) then NS.Under.Start() end end)
+		S8.Try("watch Edit Mode", hooksecurefunc, em, "EnterEditMode", function() if NS and NS.Under and held() then NS.Under.Start() if NS.Near and not S8.On() then NS.Near.Sync() end end end)
 	end
 	if type(em) == "table" and type(em.OnSystemPositionChange) == "function" and type(em.SaveLayouts) == "function" and type(em.RevertAllChanges) == "function" then
 		S8.Try("watch Edit Mode", hooksecurefunc, em, "OnSystemPositionChange", function(_, f)
-			if type(f) == "table" and S8.On() and not (db and db.s8Hold) then S8.touched[f] = true end
+			if type(f) == "table" and held() then S8.touched[f] = true end
 		end)
 		S8.Try("watch Edit Mode", hooksecurefunc, em, "SaveLayouts", function() S8.Try("your Edit Mode places", S8.EditSaved) end)
 		S8.Try("watch Edit Mode", hooksecurefunc, em, "RevertAllChanges", function() S8.touched = {} again() end)      -- leaving without saving too
@@ -2325,6 +2344,7 @@ local function Revert()
 		Out("draw-distance settings from /bhud quiet restored")
 	end
 	if NS and NS.Keys and type(NS.Keys.Stop) == "function" then pcall(NS.Keys.Stop) end      -- 1.27.0: the console keys
+	if NS and NS.Around and type(NS.Around.Sync) == "function" then db.around = nil pcall(NS.Around.Sync) end      -- 1.38.0: your bars under your character
 	S8.SpeedUndo(true)                                   -- 1.26.0: /bhud speed, and the game's own swing bars
 	if NS and NS.Swing and type(NS.Swing.GameBars) == "function" then pcall(NS.Swing.GameBars, true) end
 	if NS and NS.Text and type(NS.Text.Sync) == "function" then pcall(NS.Text.Sync, true) end
@@ -2822,6 +2842,7 @@ local function Status()
 				.. (Active() and not Same(far, "4") and ", the game takes no more" or "") .. (held and ". Scroll out to use it" or ""))
 		end
 	end
+	if NS and NS.Around then Out(NS.Around.Line()) end
 	if NS and NS.Under then Out(NS.Under.Line()) end
 	if NS and NS.Near then Out(NS.Near.Line()) end
 	if NS and NS.Effects then Out(NS.Effects.Line()) end
@@ -2962,7 +2983,10 @@ if type(NS) == "table" then
 	NS.Core.S8Active = function() return S8.On() and not S8.leaving and db ~= nil and not db.s8Hold and not S8.WrongScreen() and S8.Here() end
 	-- 1.30.0: for your own bar (Under.lua): the frames of Edit Mode, and which of them you are moving or have placed yourself
 	NS.Core.S8Frames = { Points = S8.Points, SetPoints = S8.SetPoints, CanPlace = S8.CanPlace, Yours = S8.Yours, Touched = function(f) return S8.touched[f] == true end,
-		Free = function(slot) if type(db.s8Free) == "table" then db.s8Free[slot] = nil end end }
+		Free = function(slot) if type(db.s8Free) == "table" then db.s8Free[slot] = nil end end, Hook = S8.Hook }
+	-- 1.38.0: your own bars stand under your character: the 4K layout, or Around.lua has put them there, on any screen. That is asked, not the
+	-- setting: a login or an off in a fight waits for its end, and what hangs from your own bar waits with it
+	NS.Core.Around = function() return NS.Core.S8Active() or NS.Around ~= nil and NS.Around.running == true end
 	NS.Core.S8Owns = function() return S8.Owns() and not S8.On() end
 	NS.Core.Version, NS.Core.Out, NS.Core.Switch, NS.Core.HasProfile, NS.Core.IsHud = VERSION, Out, Switch, HasProfile, IsHud
 	NS.Core.Profiles = { HUD = NEW_PROFILE, OLD = OLD_PROFILE, HUD2 = HUD2_PROFILE, MAC = MAC_PROFILE, PVP = MAC_PVP_PROFILE, S8 = S8_PROFILE, DESK = TV_DESK, COUCH = TV_COUCH }
@@ -4854,6 +4878,7 @@ local HELP_LINES = {
 	"|cffffd700Look|r      /bhud colors  preview the PvP palette   /bhud colors apply   /bhud colors undo",
 	"          /bhud plates  buffs and debuffs on players' nameplates: what shows   /bhud plates on   /bhud plates off   /bhud plates check",
 	"          /bhud party  what you can take off and the buffs you cast, on party and raid frames: what shows   /bhud party on   /bhud party off",
+	"          /bhud around on  your own bars under your character, on any screen   /bhud around off  everything back where it was",
 	"          /bhud under  your own health and mana bar: where it is   /bhud under on  under your feet, following your zoom   /bhud under off",
 	"          /bhud near  your cast bar and swing bars: where they are   /bhud near on  right under your own bar   /bhud near off",
 	"          /bhud effects  what is on you, beside your own bar: short buffs, every debuff, what is left of a shield   /bhud effects on   /bhud effects off",
@@ -4986,6 +5011,10 @@ S8.Slash = function(msg)
 	end
 	if cmd == "party" then
 		if NS and NS.Party then NS.Party.Command(arg, Out) else Out("the party frames' part did not load") end
+		return
+	end
+	if cmd == "around" then
+		if NS and NS.Around then NS.Around.Command(arg, Out) else Out("the part that puts your bars under your character did not load") end
 		return
 	end
 	if cmd == "under" then
@@ -5145,7 +5174,9 @@ frame:RegisterEvent("LOADING_SCREEN_DISABLED")
 frame:SetScript("OnEvent", function(_, event, arg1)
 	if event == "ADDON_LOADED" then
 		if arg1 ~= ADDON_NAME then return end
+		local new = BonhommeHUDDB == nil          -- no settings of this addon on this computer: somebody who just put it in
 		if type(BonhommeHUDDB) ~= "table" then S8.lostSaved = BonhommeHUDDB ~= nil BonhommeHUDDB = {} end
+		if new then BonhommeHUDDB.around = true end          -- their own bars stand under their character from the first login (Around.lua)
 		db = BonhommeHUDDB
 		S8.CheckSaved()
 		if db.enabled == nil then db.enabled = true end

@@ -1,4 +1,4 @@
--- BonhommeHUD 1.36.1 (23 Dec 2026): Levels.lua, the level of a player on the nameplate, readable in a fight. /bhud levels.
+-- BonhommeHUD 1.37.2 (24 Dec 2026): Levels.lua, the level of a player on the nameplate, readable in a fight. /bhud levels.
 -- The level has the game's difficulty colours. The class colours come first: they say how to react to a player, so nothing here covers one, on
 -- friend or enemy.
 --
@@ -21,6 +21,12 @@
 -- 1.36.1, from LP's first screenshots of it: two more of ElvUI's pieces lay on each other on a player's plate. The guild ran over the end of a long
 -- name (they share one line): it gets what the name leaves, cut short where that is too little. And the icon of a cast lay on the portrait: it
 -- stands left of the level. The name, the portrait and their class colours are not touched.
+--
+-- 1.37.2: THE SAME PLAYER ON ELVUI'S TARGET FRAME AND TOOLTIP. ElvUI writes the level there by the same rule, so a level the game holds back
+-- was a grey "??" on both. Its tag for the difficulty ([difficultycolor]) is asked first, and only for that one case, a player and no level
+-- told, does it get the hardest colour instead; so every text of ElvUI's with that tag is right, whatever its owner made of the format. The
+-- tooltip has no tag: there the colour of the "??" is written again once ElvUI has written its line. Names keep their class colour, monsters
+-- and everybody whose level is told keep ElvUI's, and /bhud levels off gives ElvUI's own back here too.
 
 local _, ns = ...
 local L = { EVENTS = { "PLAYER_ENTERING_WORLD" }, TAG = "bonhomme:level" }
@@ -59,11 +65,11 @@ local function Hardest()
 	local all = rawget(_G, "QuestDifficultyColors")
 	return Shade(rawget(_G, "IMPOSSIBLE_DIFFICULTY_COLOR")) or type(all) == "table" and Shade(all.impossible) or nil
 end
-local function Ink(text, c)
-	if not c then return tostring(text) end
+local function Code(c)
 	local function part(v) return math.floor(math.max(0, math.min(1, v)) * 255 + 0.5) end
-	return string.format("|cff%02x%02x%02x%s|r", part(c.r), part(c.g), part(c.b), text)
+	return string.format("|cff%02x%02x%02x", part(c.r), part(c.g), part(c.b))
 end
+local function Ink(text, c) return c and Code(c) .. text .. "|r" or tostring(text) end
 local function Skull(size)
 	local art = type(C_Texture) == "table" and call(C_Texture.GetAtlasInfo, SKULL)
 	return string.format(art and "|A:%s:%d:%d|a" or "|T%s:%d:%d|t", art and SKULL or OLD_SKULL, size, size)
@@ -209,8 +215,53 @@ local function Try(plate)
 	if Guard("a player's level", Dress, plate) then return end
 	Guard("giving ElvUI its plate back", Undress, plate)
 end
+
+---- ElvUI's target frame and tooltip: the colour of a level the game holds back ----
+
+-- a player, and no level told. In your group the game always tells it: none there means not known yet, and that is nobody to run from
+local function Held(unit)
+	if not L.On() or not Yes(UnitIsPlayer, unit) or Yes(UnitInParty, unit) or Num(call(UnitInRaid, unit)) then return false end          -- in a raid: their place in it
+	local _, held = L.Read(unit)
+	return held == true
+end
+local HARD = "difficultycolor"
+local function Tag()
+	local tags = type(E.oUF) == "table" and E.oUF.Tags
+	local own = type(tags) == "table" and type(tags.Methods) == "table" and tags.Methods[HARD]
+	local events = own and type(tags.Events) == "table" and tags.Events[HARD]
+	if type(own) ~= "function" or type(events) ~= "string" then return end
+	E:AddTag(HARD, events, function(unit, ...)
+		local c
+		Guard("the level on ElvUI's frames", function() c = Held(unit) and Hardest() end)
+		if c then return Code(c) end
+		return own(unit, ...)          -- also after a fault of ours: ElvUI's text goes on
+	end)
+	L.frames = true
+end
+-- the line of the level begins with the "??" in a colour; the texts of the tooltip have these names in ElvUI and in the game
+local function Tip(tip, unit)
+	local c = Held(unit) and Hardest()
+	if not c then return end
+	for i = 2, Num(call(tip.NumLines, tip)) or 0 do
+		local line = rawget(_G, "GameTooltipTextLeft" .. i)
+		local text = type(line) == "table" and call(line.GetText, line)
+		if not Secret(text) and type(text) == "string" then
+			local now, found = text:gsub("^|c%x%x%x%x%x%x%x%x%?%?|r", Ink(UNKNOWN, c))
+			if found > 0 then line:SetText(now) return end
+		end
+	end
+end
+-- the texts that show now, when it is switched on or off
+local function Again()
+	if not L.frames then return end
+	for _, frame in ipairs(type(E.oUF.objects) == "table" and E.oUF.objects or {}) do
+		if type(frame.UpdateTags) == "function" and Yes(frame.IsVisible, frame) then frame:UpdateTags() end
+	end
+end
+
 -- every plate on the screen, when you switch it on or off
 function L.Sync()
+	Guard("the level on ElvUI's frames", Again)
 	if not L.ready then return end
 	for plate in pairs(type(NP.Plates) == "table" and NP.Plates or {}) do
 		if L.On() then Try(plate) else Guard("giving ElvUI its plate back", Undress, plate) end
@@ -235,6 +286,15 @@ if type(NP) == "table" and type(NP.Update_Tags) == "function" and type(NP.Update
 		end
 		L.ready = true
 	end)
+end
+
+if E and type(E.AddTag) == "function" then Guard("the level on ElvUI's frames", Tag) end
+do
+	local TT = E and type(E.GetModule) == "function" and call(E.GetModule, E, "Tooltip", true)
+	if type(TT) == "table" and type(TT.SetUnitText) == "function" and type(hooksecurefunc) == "function" then
+		hooksecurefunc(TT, "SetUnitText", function(_, tip, unit) Guard("the level on ElvUI's tooltip", Tip, tip, unit) end)
+		L.tip = true
+	end
 end
 
 ---- /bhud levels ----
@@ -262,7 +322,8 @@ function L.Line()
 	if db.levelsOff then return "players' levels: ElvUI's own, small and beside the guild (/bhud levels on)" end
 	if not L.ready then return "players' levels: this needs ElvUI's nameplates; without them the game shows its own" end
 	if L.lastError then return "players' levels: a fault while " .. L.lastError.where .. " (" .. L.lastError.text .. ")" end
-	return "players' levels: large, left of the bar, in the game's own difficulty colours (/bhud levels says which; /bhud levels off)"
+	local also = L.frames and L.tip and "target frame and tooltip" or L.frames and "target frame" or L.tip and "tooltip"
+	return "players' levels: large, left of the bar, in the game's own difficulty colours" .. (also and "; one the game holds back is red on ElvUI's " .. also .. " too" or "") .. " (/bhud levels says which; /bhud levels off)"
 end
 function L.Command(arg, Out)
 	local db = DB()

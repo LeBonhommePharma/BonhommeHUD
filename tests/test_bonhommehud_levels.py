@@ -10,6 +10,7 @@ first and stay as they are, on friend and enemy.
   6. /bhud levels, and one line at the first login
   7. nothing of it is written to ElvUI's saved settings
   8. 1.36.1, from LP's two screenshots of 1.36.0: the guild beside a long name, the icon of a cast beside the portrait
+  9. 1.37.2: a level the game holds back on ElvUI's target frame and tooltip (test_bonhommehud_elvui_code.py plays it on ElvUI's own code)
 The stand-in's plates follow ElvUI v16.04 (Nameplates/Elements/Tags.lua, oUF tags.lua) and its colour rule the client's own for the level on a
 nameplate (Camelot/Blizzard_NamePlateLevelFrame.lua, 1.60.1.71619). Whether the client gives a number for somebody far above you is the game's to
 say: here both cases are played. Nothing here has been seen in the running game. Exit 1 when a check fails."""
@@ -49,6 +50,7 @@ function E:CallTag(name, ...) return Methods[name](...) end
 function E:GetCreatureDifficultyColor(l) return Rule(l - level.player) end
 local function hex(c) return ("|cff%02x%02x%02x"):format(c.r * 255 + 0.5, c.g * 255 + 0.5, c.b * 255 + 0.5) end
 Methods.difficultycolor = function(u) return hex(E:GetCreatureDifficultyColor(level[u])) end
+ElvUIs = Methods.difficultycolor
 Methods.level = function(u) return level[u] > 0 and level[u] or "??" end
 Methods.classcolor = function() return "|cff0070de" end
 Methods.name = function(u) return "Name of " .. u end
@@ -100,6 +102,30 @@ local function Text(plate)
   end
   return t
 end
+-- ElvUI's unit frames: a text with tags on each, written again by UpdateTags (oUF tags.lua). And its tooltip, which has no tags (Tooltip.lua)
+Methods.smartlevel = function(u) local l = level[u] if l == level.player then return nil end return l > 0 and l or "??" end
+Events.difficultycolor = "UNIT_LEVEL PLAYER_LEVEL_UP"
+if not noFrames then E.oUF = { Tags = { Methods = Methods, Events = Events }, objects = {} } end
+function UnitFrame(u, format)
+  local f = NewObject("Button") f.unit = u
+  f.Name = Text(f) f.Name.tag = format or "[classcolor][name] [difficultycolor][smartlevel]"
+  function f:UpdateTags() self.Name:UpdateTag() end
+  function f:IsVisible() return self.shown end
+  E.oUF.objects[#E.oUF.objects + 1] = f f:UpdateTags() return f
+end
+TT, lines = {}, {}
+do local was = E.GetModule function E:GetModule(name, ...) if name == "Tooltip" and not noTip then return TT end return was(self, name, ...) end end
+GameTooltip = GameTooltip or {} function GameTooltip:NumLines() return #lines end
+for i = 1, 4 do _G["GameTooltipTextLeft" .. i] = { GetText = function() return lines[i] end, SetText = function(_, t) lines[i] = t end } end
+function TT:SetUnitText(tip, u, player)
+  lines = { Methods.classcolor(u) .. "Name of " .. u .. "|r", "<Guild>", hex(E:GetCreatureDifficultyColor(level[u])) .. (level[u] > 0 and level[u] or "??") .. "|r Tauren", "Horde" }
+  if hideTip then lines[3] = SECRET end
+  return "colour"
+end
+-- the level on the frame and on the tooltip, the colour by its name
+local function Named(s) if issecretvalue(s) then return "hidden" end s = s:gsub("|r", "") for name, c in pairs(INK) do s = s:gsub(hex(c), name .. " ") end return s end
+function Frame(u) return Named(UnitFrame(u).Name.text) end
+function Tip(u) local got = TT:SetUnitText(GameTooltip, u, UnitIsPlayer(u)) return got .. ": " .. Named(lines[3]) end
 -- a plate of one kind; what else stands on it must stay as ElvUI made it
 function Plate(kind, unit)
   local p = NewObject("Button") p.frameType, p.unit, p.width = kind, unit, 170
@@ -181,7 +207,7 @@ w = on()
 for who, mine in (('Entropic', 17), ('Enthalpic', 25)):
     w.run('level.player = %d' % mine)
     check('2 %s: the game holds the level back (-1): a skull and "??" in the hardest colour, never grey' % who, see(w, 'ENEMY_PLAYER', -1), 'skull red ??')
-    check('2 %s: ElvUI alone wrote exactly that player in the easiest colour' % who, w.ev('Methods.difficultycolor((function() level.x = -1 return "x" end)()) == "|cff808080"'), True)
+    check('2 %s: ElvUI alone wrote exactly that player in the easiest colour' % who, w.ev('ElvUIs((function() level.x = -1 return "x" end)()) == "|cff808080"'), True)
     check('2 %s: the other call gives the number: it stands beside the skull, at 11, 25 and 40 above' % who, [see(w, 'ENEMY_PLAYER', -1, mine + d) for d in (11, 25, 40)], ['skull red %d' % (mine + d) for d in (11, 25, 40)])
 check('2 the calls disagree the other way round: what the game\'s own nameplate would show', see(w, 'ENEMY_PLAYER', 30, -1), 'red 30')
 check('2 the skull is the game\'s own, as high as the number', w.ev('Meet("ENEMY_PLAYER", -1).Level.text:match("|A:.-|a")'), '|A:ui-hud-nameplates-levelindicator-skull:24:24|a')
@@ -358,6 +384,56 @@ check('8 ... and there it makes room for a raid mark', icon('F2'), '1 RIGHT plat
 w.run('local u = ElvUI[1].db.nameplates.units u.FRIENDLY_PLAYER.castbar.iconPosition = "LEFT" F3 = Meet("FRIENDLY_PLAYER", 24)')
 check('8 a profile with the icon on the other side already: ElvUI\'s place', icon('F3'), '1 BOTTOMRIGHT bar BOTTOMLEFT 0')
 check('8 no fault in all of it', fault(w), None)
+print("== 9. ElvUI's target frame and tooltip")
+w = on()
+w.run('NS.Levels.Read = function() error("no answer") end level.target = -1')
+check("9 a fault while reading a level: ElvUI's text goes on, and /bhud levels names the fault", (w.ev('Frame("target")'), w.ev('Tip("target")'), 'no answer' in fault(w)), ('|cff0070deName of targetgrey ??', 'colour: grey ?? Tauren', True))
+w = on()
+NAME = '|cff0070deName of target'
+w.run('level.target = -1')
+check('9 a player whose level the game holds back: "??" in the hardest colour, on both', (w.ev('Frame("target")'), w.ev('Tip("target")')), (NAME + 'red ??', 'colour: red ?? Tauren'))
+check('9 the name keeps its class colour, the guild and the last line are as ElvUI wrote them', [w.ev('lines[%d]' % i) for i in (1, 2, 4)], ['|cff0070deName of target|r', '<Guild>', 'Horde'])
+got = []
+for x in range(1, 61):
+    w.run('level.target = %d' % x)
+    got += [w.ev('Frame("target")') == NAME + ('%s %d' % (band(x - 17), x) if x != 17 else 'yellow '), w.ev('Tip("target")') == 'colour: %s %d Tauren' % (band(x - 17), x)]
+check('9 a level that is told, 1 to 60: every one as ElvUI has it', (len(got), all(got)), (120, True))
+w.run('level.target = -1 local was = UnitIsPlayer UnitIsPlayer = function(u) if beast == u then return false end return was(u) end beast = "target"')
+check("9 a monster with a skull: ElvUI's own colour, as before", (w.ev('Frame("target")'), w.ev('Tip("target")')), (NAME + 'grey ??', 'colour: grey ?? Tauren'))
+w.run('beast = nil group = "target" UnitInParty = function(u) return u == group end')
+check('9 somebody of your group whose level is not known yet: nobody to run from', w.ev('Frame("target")'), NAME + 'grey ??')
+w.run('group = nil UnitInRaid = function(u) if u == raid then return 7 end end raid = "target"')
+check('9 ... of your raid', w.ev('Frame("target")'), NAME + 'grey ??')
+w.run('raid = nil UnitInParty = function() return SECRET end')
+check('9 the game hides whether they are of your group: red', w.ev('Frame("target")'), NAME + 'red ??')
+w.run('UnitInParty = nil F = UnitFrame("target") H = UnitFrame("target") H.Name.text = "old" H.shown = false')
+w.slash('levels off')
+check("9 /bhud levels off: ElvUI's own at once, on what shows", (w.ev('F.Name.text'), w.ev('H.Name.text'), w.ev('Tip("target")')), (NAME + '|cff808080??', 'old', 'colour: grey ?? Tauren'))
+w.slash('levels on')
+check('9 on: red at once', (w.ev('F.Name.text'), w.ev('Tip("target")')), (NAME + '|cffff1a1a??', 'colour: red ?? Tauren'))
+w.run('BonhommeHUDDB.enabled = false')
+check("9 the addon switched off as a whole: ElvUI's own", (w.ev('Frame("target")'), w.ev('Tip("target")')), (NAME + 'grey ??', 'colour: grey ?? Tauren'))
+w.run('BonhommeHUDDB.enabled = nil hideTip = true')
+check('9 a line the game hides from addons is not touched', (w.ev('Tip("target")'), fault(w)), ('colour: hidden', None))
+w.run('hideTip = nil level.target = SECRET')
+check('9 a hidden level: ElvUI\'s own rule is asked, and nothing of ours counts with it', (w.ev('(select(2, NS.Levels.Read("target")))'), fault(w)), (False, None))
+w.run('level.target = -1 IMPOSSIBLE_DIFFICULTY_COLOR = nil QuestDifficultyColors = nil')
+check('9 a client without such a colour: as ElvUI has it', (w.ev('Frame("target")'), fault(w)), (NAME + 'grey ??', None))
+w = on()
+w.run('printed = {}')
+w.slash('levels')
+check('9 /bhud levels says so', said(w, "one the game holds back is red on ElvUI's target frame and tooltip too"), True)
+for name, extra, has, line in (('no unit frames', 'noFrames = true ', ('grey', 'red'), "red on ElvUI's tooltip too"), ('no tooltip', 'noTip = true ', ('red', 'grey'), "red on ElvUI's target frame too")):
+    w = on(extra, 'if noFrames then ElvUI[1].oUF = { objects = {} } end level.target = -1')
+    w.run('printed = {}')
+    w.slash('levels')
+    w.slash('levels off')
+    w.slash('levels on')
+    check('9 an ElvUI with %s: the other one is right all the same, no fault' % name, (w.ev('Frame("target")'), w.ev('Tip("target")'), said(w, line), fault(w)), (NAME + has[0] + ' ??', 'colour: %s ?? Tauren' % has[1], True, None))
+before = dumped(w, 'ElvDB')
+w.run('for l = -1, 60 do level.target = l if l ~= 0 then Frame("target") Tip("target") end end')
+check("9 nothing of it is written to ElvUI's saved settings", dumped(w, 'ElvDB') == before, True)
+
 w = on('noCast = true ')
 w.run('E1 = Meet("ENEMY_PLAYER", 22)')
 check('8 an ElvUI that places it another way: the level is there all the same', (w.ev('See(E1)'), fault(w)), ('red 22', None))

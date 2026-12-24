@@ -1,5 +1,32 @@
 # BonhommeHUD changelog
 
+## 1.39.0 (24 Dec 2026), your bars under your character from the first login
+
+- Somebody new, whose computer has no settings of this addon, has their health, mana, cast and swing bars under their character from the first login, with what is on them and their cooldown icons beside them. One chat line says what moved and that `/bhud around off` puts everything back.
+- Who had the addon before keeps what they have. `/bhud around on` puts the bars there.
+- Repaired: with the bars on, a login or a `/reload` in the middle of a fight moved the cast bar and the cooldown icons at once. Now nothing moves before the fight ends, at a `/bhud around off` too.
+- Before you take the addon out for good, type `/bhud revert`: the game remembers its own switches, your own health and mana bar among them, also without the addon.
+- Not seen in the running game yet.
+
+## 1.38.0 (24 Dec 2026), your bars under your character, for everybody
+
+- `/bhud around on` (new, `Around.lua`): your own health and mana bar, your cast bar and your swing or wand bars stand under your character and follow the zoom, with your short buffs and every debuff on you beside them, on any screen and without ElvUI. Through 1.37 that needed one 4K screen and the HUD's own ElvUI profile.
+- Nothing moves before you type it. The first login says once that it exists. `/bhud around off` puts every frame, size and setting back as it was; so does `/bhud revert`.
+- The places are worked out from your screen at a login, and again when the screen, the interface scale or the Edit Mode layout changes. One rule for every screen: the distance to the feet goes with the picture's height and the camera's angle, the sizes with your interface scale, and the room ends at the highest frame that stands there.
+- Without ElvUI it is the game's own cast bar, in its own look. Locked to your unit frame in Edit Mode, it is left there.
+- The game's cooldown icons, which its own layout stacks in the middle over the action bars, stand right of your own bar meanwhile, no wider than the room there. A row you placed in Edit Mode stays.
+- The game's switch for your own bar (`nameplateShowSelf`) is turned on with it, per character, and its value from before is kept and put back.
+- On the 4K layout nothing changes.
+- Not seen in the running game yet.
+
+## 1.37.2 (24 Dec 2026), three small repairs
+
+Played on ElvUI's own code and defaults (`tests/test_bonhommehud_elvui_code.py`) as well as on the stand-ins. Not seen in the running game yet.
+
+- **A level the game holds back is red on ElvUI's target frame and tooltip too.** ElvUI gives a player far above you a grey "??", its colour for easy prey, in three places. 1.36.0 put the nameplate right; now the other two read "??" in the game's hardest colour as well. Only for players, and only where the game tells no level: every level that is told, every monster and every name stays as ElvUI has it, the names in their class colour. It holds for any text of ElvUI's with its `[difficultycolor]` tag, a format of your own too. Somebody of your own group whose level is not known yet is nobody to run from and keeps ElvUI's colour. `/bhud levels off` gives ElvUI's own back at once, here too.
+- **The faded icon for a buff a friend is missing now shows on a fresh ElvUI.** On party frames it hung from the friend's row of buffs. A new ElvUI profile on Forever has that row off: it is never filled and never given a size, so the icon may not have shown at all, and the test's stand-in for the row hid it. It hangs from the end of a row that is on: the buffs, else the debuffs, for which it makes room; without either from the frame itself, right of it, or above it in a party that stands side by side. When you switch a row on or off, the icon follows. Where `/bhud party` is on nothing changes. On a friend's nameplate without a row of buffs it stands above the plate.
+- **Nameplates show as far away as the game's own setting.** This add-on wrote 41, the furthest there is in another version of the game; Forever starts at 45, so it took some of it away. The game is now asked for its own distance, and no number of ours is written: whoever has less gets it, whoever has more keeps that, and where the game does not say, nothing is touched. Our 41 gives way to it on each character at the next login. `/bhud revert` gives back what you had before the add-on came, never our 41.
+
 ## 1.37.1 (24 Dec 2026), on somebody else's computer
 
 For a copy of the add-on that others may use. On LP's own screens nothing changes but one line of the gold plan.

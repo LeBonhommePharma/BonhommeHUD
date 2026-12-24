@@ -64,6 +64,8 @@ run "BonhommeHUD $(v BonhommeHUD) softened corners on the whole screen: buttons,
 run "BonhommeHUD $(v BonhommeHUD) softened corners on tooltips, bags and the character sheet, off and on" python3 -B tests/test_bonhommehud_windows.py
 run "BonhommeHUD $(v BonhommeHUD) the buff a friend is missing: party frames and nameplates, never a crowd" python3 -B tests/test_bonhommehud_missing.py
 run "BonhommeHUD $(v BonhommeHUD) players' levels on nameplates, in the colour of the game's difficulty" python3 -B tests/test_bonhommehud_levels.py
+run "BonhommeHUD $(v BonhommeHUD) your bars under your character on any screen: 1080p, 1440p, 4K, an ultrawide, with and without ElvUI, on and off again" python3 -B tests/test_bonhommehud_around.py
+run "BonhommeHUD $(v BonhommeHUD) on ElvUI's own code: a level held back on its target frame and tooltip, the party frames of a fresh profile" python3 -B tests/test_bonhommehud_elvui_code.py
 run "BonhommeHUD $(v BonhommeHUD) auction prices: what an item asks now beside its own other days, on the tooltip and in the list" python3 -B tests/test_bonhommehud_prices.py
 run "BonhommeHUD $(v BonhommeHUD) on somebody else's computer: no price table, none of the HUD's ElvUI profiles" python3 -B tests/test_bonhommehud_friend.py
 

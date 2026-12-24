@@ -1,5 +1,5 @@
 -- BonhommeHUD 1.30.0 (23 Dec 2026): Under.lua, your own health and mana bar under your character, wherever the camera is.
--- /bhud under. On the ViewFinity S8 layout.
+-- /bhud under. On the ViewFinity S8 layout, and since 1.38.0 on any screen with /bhud around on (Around.lua).
 -- It stays under your feet as the camera moves, and takes a size that blocks neither the other nameplates nor the rest of the
 -- screen.
 --
@@ -53,6 +53,8 @@ local function Number(v) if not Secret(v) and type(v) == "number" and v == v and
 local function Core() return type(ns.Core) == "table" and ns.Core or {} end
 local function Kit() return Core().S8Frames end
 local function DB() local db = call(Core().DB) return type(db) == "table" and db or nil end
+-- it is to stand under you: the 4K layout is on this screen, or you asked for it (/bhud around on)
+local function On() return call(Core().Around or Core().S8Active) == true end
 local function Bar() local k, f = Kit(), rawget(_G, FRAME) return k and k.CanPlace(f) and f or nil end
 local function Shows(name) local f = rawget(_G, name) return type(f) == "table" and call(f.IsShown, f) == true end
 local function Editing() local em = rawget(_G, "EditModeManagerFrame") return type(em) == "table" and call(em.IsEditModeActive, em) == true end
@@ -60,13 +62,15 @@ local function Editing() local em = rawget(_G, "EditModeManagerFrame") return ty
 ---- the place ----
 
 -- zoom in yards (nil: the game did not say), inside, and which of the things that come and go are up; tall: 1, or more for a
--- taller race; height: the bar's own at full size; room: what your cast bar and swing bars take under it (Near.lua). Gives how far under the middle its top goes, and its size
-function U.Want(zoom, inside, stunned, button, tall, height, room)
+-- taller race; height: the bar's own at full size; room: what your cast bar and swing bars take under it (Near.lua); g: the distances of
+-- another screen (Around.lua). Gives how far under the middle its top goes, and its size
+function U.Want(zoom, inside, stunned, button, tall, height, room, g)
+	g = g or { k = 1, floor = U.FLOOR, button = U.BUTTON, stun = U.STUN }
 	if not zoom or inside then zoom = math.min(zoom or U.LOW, U.LOW) end
-	local feet = U.CAMERA * (tall or 1) / (zoom + 1)
-	local top, floor = feet + U.GAP, (button and U.BUTTON or U.FLOOR) - (room or 0)
-	if stunned then top = math.max(top, U.STUN) end
-	local size = U.FAR + (1 - U.FAR) * math.min(1, math.max(0, (feet - SMALL) / (LARGE - SMALL)))
+	local feet = U.CAMERA * g.k * (tall or 1) / (zoom + 1)
+	local top, floor = feet + U.GAP * g.k, (button and g.button or g.floor) - (room or 0)
+	if stunned then top = math.max(top, g.stun) end
+	local size = U.FAR + (1 - U.FAR) * math.min(1, math.max(0, (feet / g.k - SMALL) / (LARGE - SMALL)))
 	if top + height * size > floor then
 		size = math.max(U.LEAST, math.min(size, (floor - top) / height))
 		top = math.min(top, floor - height * size)         -- closer than that the feet come lower than there is room: just above the floor
@@ -84,8 +88,10 @@ local function Goal(f)
 	local base = scales[f] and scales[f].base or 1
 	local height = (Number(call(f.GetHeight, f)) or 0) * base
 	if height < 10 or height > 90 then height = 34 end
-	return U.Want(zoom, inside, Shows("LossOfControlFrame"), Shows("ExtraActionBarFrame") or Shows("ZoneAbilityFrame") or Shows("MainMenuBarVehicleLeaveButton"),
-		not Secret(race) and U.TALL[race] or 1, height, type(ns.Near) == "table" and Number(call(ns.Near.Room)) or 0)
+	local stunned, button = Shows("LossOfControlFrame"), Shows("ExtraActionBarFrame") or Shows("ZoneAbilityFrame") or Shows("MainMenuBarVehicleLeaveButton")
+	local room = type(ns.Near) == "table" and Number(call(ns.Near.Room)) or 0
+	local g = call(Core().S8Active) ~= true and type(ns.Around) == "table" and ns.Around.Ground(height, room, U.LEAST, stunned, button) or nil
+	return U.Want(zoom, inside, stunned, button, not Secret(race) and U.TALL[race] or 1, height, room, g)
 end
 
 ---- the frames: Edit Mode's own calls, the ones it wraps, so it is never told its layout changed ----
@@ -143,7 +149,7 @@ local function Free(f)
 end
 
 local function Check()
-	if Core().S8Active and not Core().S8Active() then U.Stop() if type(ns.Near) == "table" then call(ns.Near.Sync) end return end          -- another profile, or another screen
+	if not On() then U.Stop() if type(ns.Near) == "table" then call(ns.Near.Sync) end return end          -- another profile, or another screen
 	local f = Bar()
 	if not f or not Free(f) then return end
 	local top, size = Goal(f)
@@ -270,12 +276,12 @@ local function TakeOver(db)
 		.. "because the game does not say how close the ceiling pushes the camera. Drag it in Edit Mode and save, and it stays where you put it. /bhud under off stops it.")
 end
 
--- called whenever the 4K layout puts the game's own frames in their places: a login, a zone change, Edit Mode opened or closed
+-- called whenever the 4K layout, or Around.lua, puts the game's own frames in their places: a login, a zone change, Edit Mode opened or closed
 local function Begin()
 	local f, db = Bar(), DB()
 	if not f or not db or U.lastError then return end
 	if db.underOff then U.Stop() return end
-	TakeOver(db)
+	if call(Core().S8Active) == true then TakeOver(db) end
 	local ok, err = pcall(Dress, f)
 	if not ok then U.lookError = tostring(err) end
 	if Kit().Touched(f) then return end
@@ -311,7 +317,7 @@ function U.Line()
 	local db = DB()
 	if not db then return "your own bar: the settings are not loaded yet" end
 	if db.underOff then return "your own bar: where Edit Mode has it (/bhud under on: under your feet, following your zoom)" end
-	if not (Core().S8Active and Core().S8Active()) then return "your own bar: where Edit Mode has it. Following your zoom belongs to the ViewFinity S8 layout (/bhud s8)" end
+	if not On() then return "your own bar: where Edit Mode has it. Under your feet, following your zoom: /bhud around on, on any screen, or the ViewFinity S8 layout (/bhud s8)" end
 	if U.lastError then return "your own bar: stopped this session by a fault while " .. U.lastError.where .. " (" .. U.lastError.text .. ")" end
 	if Kit().Yours(SLOT) then return "your own bar: where you saved it in Edit Mode (/bhud under on: back under your feet, following your zoom)" end
 	local zoom, inside = Read()
@@ -325,7 +331,7 @@ function U.Command(arg, Out)
 	if arg == "on" then
 		db.underOff, U.lastError = nil, nil
 		if Kit().Yours(SLOT) then Kit().Free(SLOT) end
-		if Core().S8Active and Core().S8Active() then U.Start() end
+		if On() then U.Start() end
 		Out(U.Line())
 	elseif arg == "off" then
 		db.underOff = true

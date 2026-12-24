@@ -85,7 +85,7 @@ def main():
     whole = {f: hashlib.sha256(d).hexdigest() for f, d in build.package(NEW, URL).items()}
     with tempfile.TemporaryDirectory() as t:
         subprocess.run([sys.executable, '-B', str(SHARE / 'build.py'), t, '--from', URL], check=True, stdout=subprocess.DEVNULL)
-        for f in ('index.html', 'mac', 'win'):
+        for f in ['index.html', 'mac', 'win'] + sorted('art/' + p.name for p in (pathlib.Path(t) / 'art').iterdir()):
             check('%s/%s is the file this repository makes' % (URL, f), fetch('' if f == 'index.html' else f) == (pathlib.Path(t) / f).read_bytes())
     zips = [fetch('BonhommeHUD-%s.zip' % NEW), fetch('BonhommeHUD.zip')]
     check('the zip online is version %s of this repository, file for file, under both its names' % NEW, zips[0] == zips[1] and zipped(zips[0]) == {'BonhommeHUD/' + f: h for f, h in whole.items()})

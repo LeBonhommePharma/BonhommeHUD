@@ -37,7 +37,7 @@ local function HL() local h = ns.Highlight return h and h.Hex() or "dcdce4" end
 local State = {}
 ns.State = State
 
-local VERSION, SCHEMA = "1.37.1", 1
+local VERSION, SCHEMA = "1.39.0", 1
 State.VERSION = VERSION          -- 1.16.0: /bhud check compares every file's version with the .toc's
 -- how much of each list is kept; the saved file stays small and one read stays short
 local CAP = { spells = 400, quests = 40, objectives = 8, talents = 120, levels = 80, sessions = 60, factions = 150,

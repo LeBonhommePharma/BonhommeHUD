@@ -1,5 +1,6 @@
 -- BonhommeHUD 1.32.0 (23 Dec 2026): Effects.lua, what is on you, beside your own bar. /bhud effects.
--- On the ViewFinity S8 layout, where that bar stands under your feet (Under.lua).
+-- On the ViewFinity S8 layout, where that bar stands under your feet (Under.lua), and since 1.38.0 wherever /bhud around on puts it there: then
+-- the row is made as small as it has to be to end before the next frame on its left.
 -- Everything short on you that matters while you play, like Weakened Soul or Power Word: Shield.
 --
 -- WHAT SHOWS, in one row left of the bar, growing away from it:
@@ -160,6 +161,15 @@ local function Show(on)
 	if on and F.text then F.frame:RegisterUnitEvent("UNIT_ABSORB_AMOUNT_CHANGED", "player") else F.frame:UnregisterEvent("UNIT_ABSORB_AMOUNT_CHANGED") end
 end
 
+-- whole on the 4K layout; elsewhere no wider than the room left of your own bar, and never smaller than that bar gets
+local WHOLE = 2 * F.MOST * (F.SIZE + SPACE) + 2 * (F.SIZE + SPACE) + APART
+local function Fit()
+	if not F.row or type(F.row.SetScale) ~= "function" or call(InCombatLockdown) == true then return end
+	local room = call(Core().S8Active) ~= true and type(ns.Around) == "table" and ns.Around.Side(-1) or WHOLE
+	local s = math.max(ns.Under and ns.Under.LEAST or 0.6, math.min(1, room / WHOLE))
+	if s ~= (F.scale or 1) then F.scale = s F.row:SetScale(s) end
+end
+
 -- called when the 4K layout comes or goes (Near.Sync), at a login and by the command
 function F.Sync()
 	local db, own = DB(), Bar()
@@ -176,6 +186,7 @@ function F.Sync()
 		end)
 		Guard("making the shield's number", MakeShield, own)
 	end
+	Guard("fitting the row", Fit)
 	Show(true)
 end
 
@@ -185,7 +196,7 @@ function F.Line()
 	local db = DB()
 	if not db then return "your own effects: the settings are not loaded yet" end
 	if db.effectsOff then return "your own effects: off (/bhud effects on)" end
-	if call(Core().S8Active) ~= true then return "your own effects: they belong to the ViewFinity S8 layout, beside your own bar (/bhud s8)" end
+	if call(Core().Around or Core().S8Active) ~= true then return "your own effects: they stand beside your own bar when it is under your character: /bhud around on, on any screen, or the ViewFinity S8 layout (/bhud s8)" end
 	if F.lastError then return "your own effects: a fault while " .. F.lastError.where .. " (" .. F.lastError.text .. ")" end
 	if not Bar() then return "your own effects: your own bar was not found, so there is no place for them" end
 	if F.none then return "your own effects: not on this client, it has no rows an addon may set up" end

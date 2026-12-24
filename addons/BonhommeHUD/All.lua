@@ -31,7 +31,7 @@ ns = ns or {}
 local All = {}
 ns.All = All
 
-local VERSION = "1.37.1"
+local VERSION = "1.39.0"
 All.VERSION = VERSION
 All.EVENTS = { "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }     -- for /bhud check (the second only while a pass waits)
 local LOGIN_DELAY = 10

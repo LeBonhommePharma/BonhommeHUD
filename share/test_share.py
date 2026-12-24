@@ -61,23 +61,37 @@ httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Quiet)
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
 URL = 'http://127.0.0.1:%d' % httpd.server_address[1]
 out = subprocess.run([sys.executable, '-B', str(SHARE / 'build.py'), str(WEB), '--from', URL, '--draft'], capture_output=True, text=True)
-check('the folder is built: two scripts, the page, the version, one zip under two names', out.returncode == 0 and sorted(p.name for p in WEB.iterdir()) ==
-      sorted(['mac', 'win', 'index.html', 'latest.txt', NAME + '.zip', '%s-%s.zip' % (NAME, VERSION)]), out.stdout + out.stderr)
-GOOD = {p.name: p.read_bytes() for p in WEB.iterdir()}
+check('the folder is built: two scripts, the page and its pictures, the version, one zip under two names', out.returncode == 0 and sorted(p.name for p in WEB.iterdir()) ==
+      sorted(['mac', 'win', 'index.html', 'art', 'latest.txt', NAME + '.zip', '%s-%s.zip' % (NAME, VERSION)]), out.stdout + out.stderr)
+GOOD = {p.name: p.read_bytes() for p in WEB.iterdir() if p.is_file()}
 check('the two zips are the same, and latest.txt names it', GOOD[NAME + '.zip'] == GOOD['%s-%s.zip' % (NAME, VERSION)] and
       GOOD['latest.txt'].decode().split('\n') == ['version=' + VERSION, 'sha256=' + hashlib.sha256(GOOD[NAME + '.zip']).hexdigest(), ''], GOOD['latest.txt'])
 PAGE = GOOD['index.html'].decode('ascii')
 LINES = [html.unescape(c) for c in re.findall(r'<div class="line"><code>(.*?)</code>', PAGE)]
 check('the page gives the very lines tested below', LINES == ['curl -fsSL %s/mac | bash' % URL, 'irm %s/win | iex' % URL,
       'curl -fsSL %s/mac | bash -s -- --undo' % URL, '$env:BHUD_UNDO = 1; irm %s/win | iex' % URL], LINES)
-check('the page asks nobody else for anything: no address outside the site in what it loads', not re.findall(r'(?:src|href)="(?!/|https://github\.com/LeBonhommePharma/BonhommeHUD"|BonhommeHUD\.zip")[^"]*"|url\(|fetch\(|XMLHttp|sendBeacon|cookie|localStorage', PAGE))
+out = subprocess.run([sys.executable, '-B', str(SHARE / 'page' / 'make.py'), '--check'], capture_output=True, text=True)
+check('share/page.html is what the parts in share/page make', out.returncode == 0, out.stdout + out.stderr)
+SELF = {URL + end for end in ('/', '/mac', '/win', '/art/card.png')} | {'https://github.com/LeBonhommePharma/BonhommeHUD', 'http://www.w3.org/2000/svg'}
+check('the page asks nobody else for anything, and may not: no address outside the site, no request of its own, and its own policy forbids both',
+      set(re.findall(r"""https?://[^"' <>)]+""", PAGE)) == SELF and not re.findall(r'fetch\(|XMLHttp|sendBeacon|cookie|WebSocket|EventSource|import\(|["\'(]//|<iframe', PAGE)
+      and "content=\"default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'\"" in PAGE,
+      set(re.findall(r"""https?://[^"' <>)]+""", PAGE)) ^ SELF)
+check('all it keeps is day or night, for the rest of the site too', set(re.findall(r"localStorage\.\w+\('([^']*)'", PAGE)) == {'lbp-theme'} and PAGE.count('localStorage') == len(re.findall(r"localStorage\.\w+\('lbp-theme'", PAGE)) and 'sessionStorage' not in PAGE)
+named, there = set(re.findall(r'/art/([\w.-]+)', PAGE)), {p.name for p in (WEB / 'art').iterdir()}
+check('every picture the page names is there, and no other', named == there, named ^ there)
+ids = re.findall(r'\sid="([^"]+)"', PAGE)
+points = set(re.findall(r'(?:href|xlink:href)="#([^"]+)"', PAGE)) | {i for v in re.findall(r'aria-(?:controls|labelledby|describedby)="([^"]+)"', PAGE) for i in v.split()} | set(re.findall(r'<label[^>]* for="([^"]+)"', PAGE))
+check('no name is given twice on the page, and nothing points at one that is not there', len(ids) == len(set(ids)) and points <= set(ids), [sorted({i for i in ids if ids.count(i) > 1}), points - set(ids)])
+check('every picture says what it shows, or that it only decorates', not [i for i in re.findall(r'<img\b[^>]*>', PAGE) if ' alt=' not in i])
 LIVE = {f: hashlib.sha256(d).hexdigest() for f, d in build.package(VERSION, URL).items()}
 
 
 def web(**change):
     """the public folder as built, but for what is named here (None: not there)"""
     for p in WEB.iterdir():
-        p.unlink()
+        if p.is_file():
+            p.unlink()
     for n, d in {**GOOD, **{k.replace('zip', '%s-%s.zip' % (NAME, VERSION)).replace('latest', 'latest.txt'): v for k, v in change.items()}}.items():
         if d is not None:
             (WEB / n).write_bytes(d)

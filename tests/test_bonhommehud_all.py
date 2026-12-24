@@ -133,7 +133,7 @@ print('== 2. /bhud all check')
 w.clear()
 w.slash('all check')
 check('2 every part on its own line', [has(w, t) for t in ('HUD: client settings and macros on, profile Bonhomme-Mac', 'shared look: on Bonhomme-Mac, class colours and chat names set', 'trim: done',
-      'Polestar\'s look: Polestar wears "polestar", not the Bonhomme skin', 'Polestar\'s window: as Polestar draws it, large', 'self-check: 26 of 26 parts loaded, nothing broken',
+      'Polestar\'s look: Polestar wears "polestar", not the Bonhomme skin', 'Polestar\'s window: as Polestar draws it, large', 'self-check: 27 of 27 parts loaded, nothing broken',
       'controller: N64 pad on, layout "class", 44 of 46 buttons and chords bound (N64HUD 0.7.0)', 'Edit Mode: layout "Bonhomme-Mac", kept when the Gamepad option is switched on or off', 'record: on')], [True] * 9)
 check('2 and says nothing was changed', (has(w, 'Nothing was changed'), w.ev('ps.calls.Set'), n(w, 'padState.syncs')), (True, None, 0))
 
@@ -290,7 +290,7 @@ w.clear()
 w.slash('help all')
 check('8 /bhud help all names the login pass', has(w, 'the login pass'), True)
 r = w.ev('NS.Check.Run()')
-check('8 /bhud check counts the login pass among the parts and asks for its events', (r.parts, r.partsLoaded, any(str(e[1]) == 'all' for e in w.ev('NS.Check.Events()').values())), (26, 26, True))
+check('8 /bhud check counts the login pass among the parts and asks for its events', (r.parts, r.partsLoaded, any(str(e[1]) == 'all' for e in w.ev('NS.Check.Events()').values())), (27, 27, True))
 check('8 every file says the .toc\'s version', (w.ev('NS.All.VERSION'), w.ev('NS.State.VERSION'), w.ev('NS.Polestar.VERSION'), w.ev('NS.Core.Version')), (VER, VER, VER, VER))
 w.run('savedAll, NS.All = NS.All, nil')
 w.clear()

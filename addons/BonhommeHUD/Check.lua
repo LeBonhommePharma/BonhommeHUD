@@ -157,6 +157,7 @@ function Check.Events()
 	add("keys", ns.Keys and ns.Keys.EVENTS)                          -- 1.27.0
 	add("plates", ns.Plates and ns.Plates.EVENTS)                    -- 1.28.0
 	add("party", ns.Party and ns.Party.EVENTS)                       -- 1.31.0
+	add("around", ns.Around and ns.Around.EVENTS)                    -- 1.38.0
 	add("near", ns.Near and ns.Near.EVENTS)                          -- 1.32.0, and the three below
 	add("soft", ns.Soft and ns.Soft.EVENTS)                          -- 1.34.0
 	add("effects", ns.Effects and ns.Effects.EVENTS)
@@ -246,7 +247,7 @@ function Check.Run()
 		{ "Plan", "the gold plan" }, { "Swing", "the swing and wand bars" }, { "Bless", "the blessing keys" }, { "Uniform", "the shared profile and colours (/bhud sync)" }, { "State", "the record" },
 		{ "Polestar", "Polestar's part" }, { "All", "the login pass (/bhud all)" }, { "Haptics", "the haptics signal squares (/bhud haptics)" }, { "Keys", "the console keys (/bhud keys)" },
 		{ "Plates", "the icons on players' nameplates (/bhud plates)" }, { "Party", "the icons on party frames (/bhud party)" },
-		{ "Under", "your own bar under your feet (/bhud under)" }, { "Near", "the cast bar and swing bars under your own bar (/bhud near)" },
+		{ "Around", "your bars under your character on any screen (/bhud around)" }, { "Under", "your own bar under your feet (/bhud under)" }, { "Near", "the cast bar and swing bars under your own bar (/bhud near)" },
 		{ "Round", "the icons' softened corners (/bhud corners)" }, { "Soft", "the softened corners of the rest of the screen (/bhud corners)" }, { "Windows", "the softened corners of tooltips, bags and the character sheet (/bhud corners)" }, { "Effects", "your own effects beside your bar (/bhud effects)" }, { "Text", "the combat text on yourself (/bhud text)" },
 		{ "Missing", "the buffs your friends are missing (/bhud missing)" }, { "Levels", "players' levels on nameplates (/bhud levels)" }, { "Prices", "the auction prices you browsed (/bhud prices)" } }
 	R.parts, R.partsLoaded = #parts + 1, 1             -- this file is the last, and it is running
@@ -369,7 +370,7 @@ function Check.Run()
 	if type(Un) == "table" and type(Un.lastError) == "table" then
 		note("your own bar: it stopped following your zoom, a fault while " .. tostring(Un.lastError.where) .. " (" .. tostring(Un.lastError.text) .. ")")
 	end
-	for _, p in ipairs({ { "Near", "the bars under your own bar" }, { "Round", "the icons' corners" }, { "Soft", "the corners of the rest of the screen" }, { "Effects", "your own effects" }, { "Text", "the combat text" }, { "Missing", "the missing buffs" }, { "Levels", "players' levels" }, { "Prices", "the auction prices" } }) do
+	for _, p in ipairs({ { "Around", "your bars under your character" }, { "Near", "the bars under your own bar" }, { "Round", "the icons' corners" }, { "Soft", "the corners of the rest of the screen" }, { "Effects", "your own effects" }, { "Text", "the combat text" }, { "Missing", "the missing buffs" }, { "Levels", "players' levels" }, { "Prices", "the auction prices" } }) do
 		local part = ns[p[1]]
 		if type(part) == "table" and type(part.lastError) == "table" then note(p[2] .. ": last fault while " .. tostring(part.lastError.where) .. " (" .. tostring(part.lastError.text) .. ")") end
 	end
