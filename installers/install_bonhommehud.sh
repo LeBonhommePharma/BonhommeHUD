@@ -11252,7 +11252,7 @@ function Plan.HerbLines(state, add)
 	-- Engineering, until the level 40 re-check is behind you (only for a character without Engineering of its own)
 	if state.level <= 40 and not state.engineering then
 		local e = P.engineering
-		add("ENG", "Plan: Enthalpic keeps it. Moving it to you now: " .. Money(e.moveNow[1]) .. " to " .. Money(e.moveNow[2])
+		add("ENG", "Plan: your character with Mining keeps it. Moving it to you now: " .. Money(e.moveNow[1]) .. " to " .. Money(e.moveNow[2])
 			.. "; at the 40 re-check: " .. Money(e.recheck[1]) .. " to " .. Money(e.recheck[2]) .. " (40 bombs a week)")
 	end
 end
@@ -11625,7 +11625,7 @@ local function Report(out)
 	print("  Transmute: Arcanite at " .. t.skill .. " from " .. t.teacher .. ": +" .. Money(t.margin) .. " now, +" .. Money(t.marginD30)
 		.. " at 30-day prices, one per 47 h. At most about 40 between 40 and 60.")
 	local e = P.engineering
-	if not s.engineering then print("  Engineering: plan keeps it on Enthalpic. Move now " .. Money(e.moveNow[1]) .. " to " .. Money(e.moveNow[2]) .. ", wait for the 40 re-check "
+	if not s.engineering then print("  Engineering: plan keeps it on your character with Mining. Move now " .. Money(e.moveNow[1]) .. " to " .. Money(e.moveNow[2]) .. ", wait for the 40 re-check "
 		.. Money(e.recheck[1]) .. " to " .. Money(e.recheck[2]) .. " (economy task, Grok's inputs).") end
 	print("  /bhud plan herbs lists your bag; /bhud plan pace your gold per level")
 end
@@ -15859,7 +15859,7 @@ local max, min, abs, format, floor = math.max, math.min, math.abs, string.format
 -- (RAID_CLASS_COLORS through BonhommeHUD.lua's Highlight) each time; this table is only the fallback when the game's table
 -- cannot be read. 1.9.0 to 1.14.0: violet (priest), mint (paladin), tangerine (shaman). Mint is now only for what has no class.
 local KEY = { PRIEST = "FFFFFF", PALADIN = "F58CBA", SHAMAN = "0070DE" }
-local KEY_NAME = { PRIEST = "priest white, Entropic", PALADIN = "paladin pink, Enthalpic", SHAMAN = "shaman blue, Energetic" }
+local KEY_NAME = { PRIEST = "priest white", PALADIN = "paladin pink", SHAMAN = "shaman blue" }
 -- 1.15.0: the kicked flash is tangerine (was white #E6E6E6): the priest's class colour is white, and the flash must differ
 local MAGNESIUM, HELD, INTERRUPTED, NO_INTERRUPT, INK = "DCDCE4", "8E8E9E", "FF9300", "8E8E9E", "000000"
 Swing.KEY = KEY
@@ -22545,7 +22545,7 @@ payload_sha() {
     "Missing.lua") echo 14f83e68b7ba5ab8c92c2b981d05a913a9d33162b9484abe33ff4f79ace01b15 ;;
     "Near.lua") echo f33f53cddcdfdf53dbd48ad1131ddef7cc3aebce36805e6c8b5e64c0a7086dad ;;
     "Party.lua") echo 26a3006fa7b27cbebb21498065cf08681a1734fb452e54d3d17f8dbd7acae45f ;;
-    "Plan.lua") echo d967fe369d6e00cfccd06f630b69d2bb9b72e5ec71f9bb680b4022e4a6c35d5d ;;
+    "Plan.lua") echo 69152ea01cd46f8ec1d1e0dc477ff92a347ebe27205127b4adeb45df22d0689c ;;
     "Plates.lua") echo b3a0a835ff671e1f36ff4bc27a69a6acff139281b51b5063b4c9b0a37ecbc8ba ;;
     "Polestar.lua") echo c7cd360fde547486b53e1d76bec7a76d4b4d50e23a43a1441bd0c3feff7cc722 ;;
     "Prices.lua") echo 7eefdd34bb7279604904deaa016cb370218059de97bfe02ba1bb57b483b8bf2c ;;
@@ -22554,7 +22554,7 @@ payload_sha() {
     "STATE.md") echo c64c1bb791c3d40d786bb39d0e5eb19ce8fd05b7161328e2209b1dd7f6933fbf ;;
     "Soft.lua") echo 943adf301ccb24f78c5b06b053d2a51f008a9a816cf07474873d1e494bae7e5a ;;
     "State.lua") echo 849c0b8f629be7618b0c831915a878bc89330ba8919a8ca4179a99c9da229e41 ;;
-    "Swing.lua") echo 4f135bd130deb21eea779c0865566aec613f61de66e60c916241894bc1321839 ;;
+    "Swing.lua") echo de010f3119c678ba0387f3e6c696d1f5331574d7defa7876be6bd296d48823d1 ;;
     "Text.lua") echo edd5eb87f92e727401395f594583a9de214f7b45d834c0814f799a6f6cc39189 ;;
     "Under.lua") echo 3985ab7529259e525adf37609979bda97fb7d7356ece77d70eaefe747ffe7342 ;;
     "Uniform.lua") echo 2978b078b1763701399593900da25da93f21f2bb693dd916cc99fba22f0d35fd ;;

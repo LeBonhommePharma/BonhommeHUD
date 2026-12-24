@@ -515,7 +515,7 @@ function Plan.HerbLines(state, add)
 	-- Engineering, until the level 40 re-check is behind you (only for a character without Engineering of its own)
 	if state.level <= 40 and not state.engineering then
 		local e = P.engineering
-		add("ENG", "Plan: Enthalpic keeps it. Moving it to you now: " .. Money(e.moveNow[1]) .. " to " .. Money(e.moveNow[2])
+		add("ENG", "Plan: your character with Mining keeps it. Moving it to you now: " .. Money(e.moveNow[1]) .. " to " .. Money(e.moveNow[2])
 			.. "; at the 40 re-check: " .. Money(e.recheck[1]) .. " to " .. Money(e.recheck[2]) .. " (40 bombs a week)")
 	end
 end
@@ -888,7 +888,7 @@ local function Report(out)
 	print("  Transmute: Arcanite at " .. t.skill .. " from " .. t.teacher .. ": +" .. Money(t.margin) .. " now, +" .. Money(t.marginD30)
 		.. " at 30-day prices, one per 47 h. At most about 40 between 40 and 60.")
 	local e = P.engineering
-	if not s.engineering then print("  Engineering: plan keeps it on Enthalpic. Move now " .. Money(e.moveNow[1]) .. " to " .. Money(e.moveNow[2]) .. ", wait for the 40 re-check "
+	if not s.engineering then print("  Engineering: plan keeps it on your character with Mining. Move now " .. Money(e.moveNow[1]) .. " to " .. Money(e.moveNow[2]) .. ", wait for the 40 re-check "
 		.. Money(e.recheck[1]) .. " to " .. Money(e.recheck[2]) .. " (economy task, Grok's inputs).") end
 	print("  /bhud plan herbs lists your bag; /bhud plan pace your gold per level")
 end

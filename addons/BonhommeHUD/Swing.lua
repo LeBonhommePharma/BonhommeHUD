@@ -133,7 +133,7 @@ local max, min, abs, format, floor = math.max, math.min, math.abs, string.format
 -- (RAID_CLASS_COLORS through BonhommeHUD.lua's Highlight) each time; this table is only the fallback when the game's table
 -- cannot be read. 1.9.0 to 1.14.0: violet (priest), mint (paladin), tangerine (shaman). Mint is now only for what has no class.
 local KEY = { PRIEST = "FFFFFF", PALADIN = "F58CBA", SHAMAN = "0070DE" }
-local KEY_NAME = { PRIEST = "priest white, Entropic", PALADIN = "paladin pink, Enthalpic", SHAMAN = "shaman blue, Energetic" }
+local KEY_NAME = { PRIEST = "priest white", PALADIN = "paladin pink", SHAMAN = "shaman blue" }
 -- 1.15.0: the kicked flash is tangerine (was white #E6E6E6): the priest's class colour is white, and the flash must differ
 local MAGNESIUM, HELD, INTERRUPTED, NO_INTERRUPT, INK = "DCDCE4", "8E8E9E", "FF9300", "8E8E9E", "000000"
 Swing.KEY = KEY
