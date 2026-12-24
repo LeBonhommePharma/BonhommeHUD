@@ -2,22 +2,32 @@
 
 An add-on for World of Warcraft: Forever (interface 16001), by Le Bonhomme Pharma. Free, MIT licence.
 
-It works by itself on the game's own interface. With ElvUI or [Polestar](https://github.com/fitzforge/polestar) installed it dresses
-and reads those too; both come from their own authors, and none of their code is in here.
+It adds swing timers, combat text on yourself, the auction prices you have seen and a few class macros to the game's own interface, and more on top of
+ElvUI if you have it.
 
-## What it does
+## Install or update
 
-- **Nameplates:** the buffs and debuffs that matter on players, a player's level in the game's own difficulty colours, and class colour left
-  alone.
-- **Your own bar, cast bar and swing timers** close under your character, with what is on you beside them.
-- **Party and raid frames:** what you can take off, the buffs you cast, and the buff a friend is missing.
-- **One press for a paladin's blessings,** and class macros that aim at the friend under your cursor.
-- **Auction prices you have seen before,** on an item's tooltip and in a list beside the auction house.
-- **Combat text on yourself, softened corners, larger or smaller text,** each with its own off switch.
+Close the game, then paste one line. The same line updates it later.
 
-`/bhud help` lists every command in the game, `/bhud check` says what loaded, and [docs/WOW_UI_COMMANDS.md](docs/WOW_UI_COMMANDS.md) is the full page.
+On a Mac, in Terminal:
 
-## Install or update, on Windows or a Mac
+```
+curl -fsSL https://thebonhomme.com/bhud/mac | bash
+```
+
+On Windows 10 or 11, in PowerShell:
+
+```
+irm https://thebonhomme.com/bhud/win | iex
+```
+
+Its last lines say DONE when it worked. If they say STOP, they say why, and the add-on you had is untouched. The page behind it,
+[thebonhomme.com/bhud](https://thebonhomme.com/bhud), has a Copy button for both and the lines that undo them; [share/README.md](share/README.md)
+says what they do on your computer.
+
+BonhommeHUD is made and played on a Mac. It has not been tried in the game on Windows.
+
+### By hand
 
 1. Close the game.
 2. Download this repository (Code, Download ZIP) and unzip it.
@@ -25,15 +35,54 @@ and reads those too; both come from their own authors, and none of their code is
    first. Your settings are kept elsewhere.
 4. Start the game. BonhommeHUD is in the AddOns list on the character screen.
 
-It is made and played on a Mac, and has not been tried in the game on Windows.
+## What it does
 
-[share/README.md](share/README.md) is about the one short line that does this by itself.
+Part of it works on the game's own interface, and part of it needs ElvUI. ElvUI comes from its own authors, and none of its code is in here.
+
+### On the game's own interface
+
+These are on from the first login, with ElvUI or without.
+
+- **Swing timers** for warriors, rogues, paladins, shamans, druids and hunters, and a **shot or wand timer** for hunters, priests, mages and warlocks.
+  They take the place of the game's own. The swing timers stay off in a healing or casting spec, and all of them start off when another add-on
+  draws its own.
+- **Combat text on yourself:** a hit in the colour of its school, a heal in mint, and the buffs and debuffs that land on you and fade.
+- **Auction prices you have seen before,** on an item's tooltip and in a list beside the auction house. It starts empty and fills as you browse.
+- **Macros that aim at who is under your cursor,** for a priest, a paladin or a shaman, and one press for a paladin's blessings. You drag them onto
+  your bars yourself.
+- **Shortcuts** with Ctrl+Shift for the potion, bandage, food and the like that you carry, for your class's buffs and for the emotes. `/bhud keys` lists them.
+
+The macros and the shortcuts for items and buffs go by English names, so they need the game in English.
+
+### With ElvUI
+
+| What | When |
+| --- | --- |
+| A player's level, large, at the left end of the nameplate, in the difficulty colours that the game's own nameplates use. Class colours stay as they are | by itself |
+| For a priest or a paladin, a faded icon for the buff that a friend is missing: on the nameplates of your party and of the friend you target. Not yet seen in the game, only in the checks below | by itself, and on party frames after `/bhud party on` |
+| Softened corners on bars, buttons, unit frames, nameplates, tooltips and bags. Without ElvUI, only on the swing timers and the game's cooldown icons | by itself |
+| On a friendly player's nameplate what you cast or could cast and what you can take off; on an enemy's your own debuffs, crowd control and big saves | after `/bhud plates on` |
+| On party frames what you can take off, the buffs you cast and crowd control; on raid frames what you can take off | after `/bhud party on` |
+
+The last two change the ElvUI profile you use, and `off` in place of `on` puts back what was there. The other three have an off switch too:
+`/bhud levels off`, `/bhud missing off`, `/bhud corners off`.
+
+### Only on the author's own screen
+
+In the author's game the health bar, the cast bar and the swing timers stand together under the character, with its buffs and debuffs beside them. That
+layout was made for one 4K screen and hangs on ElvUI profiles that are not in here, so it stays off for anybody else.
+
+`/bhud help` lists every command in the game, `/bhud check` says what loaded, and [docs/WOW_UI_COMMANDS.md](docs/WOW_UI_COMMANDS.md) is the full page.
+With [Polestar](https://github.com/fitzforge/polestar), the levelling guide by its own authors, `/bhud polestar` says what the two do together.
 
 ## What it changes by itself
 
-At the first login it sets some of the game's own settings (nameplates, targeting, mouseover casting, combat text) and gives a priest, a
-paladin or a shaman a few macros. It keeps what was there: `/bhud revert`, typed twice within 15 seconds, puts the settings back. It keeps a
-record of your characters in the game's own saved settings on your computer and sends it nowhere.
+From the first login it sets some of the game's own settings: nameplates, targeting, mouseover casting, combat text, the damage meter and the cooldown
+icons. It sets them again at every login and change of zone, so changing one of them in the game's options does not last. `/bhud revert`, typed twice
+within 15 seconds, puts back what was there, and nothing is set again until `/bhud apply`.
+
+A shortcut that is already yours is left alone, and `/bhud keys off` gives all of them back. It keeps a record of your characters in the game's own
+saved settings on your computer and sends it nowhere.
 
 ## What is in here
 
