@@ -48,7 +48,7 @@
   // [name, spell on the cast bar, what swings, school of what they throw at you, what fills the second bar]
   var CLASS = [['Druid', 'Healing Touch', 'Main Hand', 'nature'], ['Warrior', '', 'Main Hand', 'physical', 'rage'], ['Rogue', '', 'Main Hand', 'physical', 'energy'], ['Shaman', 'Lightning Bolt', 'Main Hand', 'nature'], ['Paladin', 'Holy Light', 'Main Hand', 'holy'],
     ['Hunter', 'Aimed Shot', 'Ranged', 'physical'], ['Mage', 'Frostbolt', 'Wand', 'frost'], ['Warlock', 'Shadow Bolt', 'Wand', 'shadow'], ['Priest', 'Mind Blast', 'Wand', 'shadow']];
-  // colour of the number, and of its edge (half as bright): Text.lua. gameSpell and gameBlow are the game's own two
+  // colour of the number, and of its edge: Text.lua. physical is a weapon's plain swing, ability its other hits; heal has the edge of holy, mend of nature. gameSpell and gameBlow are the game's own two
   var SCHOOL = @@SCHOOLS@@;
   var film = $('film'), stage = $('stage'), still = matchMedia('(prefers-reduced-motion: reduce)');
   var ch = 0, you = 8, foe = 0, life = 621, LIFE = 874;
@@ -103,7 +103,7 @@
     clue('power', $('hp-share').textContent + ', 82%', by === 'game' ? 'var(--stock)' : by === 'elvui' ? 'var(--elv)' : 'var(--you)');
     clue('on', 'Shield, curse', 'var(--gold)');
     clue('ready', '5 of 6', 'var(--mint)');
-    clue('hits', off() ? 'Not said' : blow ? 'Weapons' : school.charAt(0).toUpperCase() + school.slice(1), off() ? 'transparent' : SCHOOL[school][0]);
+    clue('hits', off() ? 'Not said' : blow ? 'Weapons' : school.charAt(0).toUpperCase() + school.slice(1), off() ? 'transparent' : SCHOOL[school][blow ? 1 : 0]);
   }
 
   /* ---- numbers that land on you: sizes, places and times from Text.lua ---- */
@@ -114,12 +114,29 @@
     if (w.right < h.left - 90 * unit || w.left > h.left + 90 * unit) return 1;
     return Math.max(0, Math.min(1, (h.top - w.bottom - size) / (136 * unit * parseFloat(c.getPropertyValue('--rise')))));
   }
+  /* a number in the add-on's own letters: [width, outer line, holes] in thousandths of its height. Three times over each other: its edge, a black line, the number.
+     Painted once, as a picture, because Safari paints anything else that moves anew at every step. A little finer than it is shown, for the moment a critical one is larger */
+  var DIGIT = @@DIGITS@@, drawn = {};
+  function shape(p) { return drawn[p] || (drawn[p] = new Path2D(p)); }
+  function number(n, c, size) {
+    var e = el('canvas'), k = size * 1.4 * Math.max(1, devicePixelRatio || 1) / 1000, wide = 420, tall = 1180, g = e.getContext('2d'), i;
+    for (i = 0; i < n.length; i++) wide += DIGIT[n[i]][0];
+    e.width = Math.ceil(wide * k); e.height = Math.ceil(tall * k); e.style.width = wide / 1000 + 'em'; e.style.height = tall / 1000 + 'em';
+    g.lineJoin = 'round';
+    [[c[1], 420], ['#000', 190], [c[0], 0]].forEach(function (l) {
+      if (l[0] === 'transparent') return;
+      g.fillStyle = g.strokeStyle = l[0]; g.lineWidth = l[1] || 1;
+      for (var x = 210, i = 0; i < n.length; x += DIGIT[n[i++]][0]) { var o = DIGIT[n[i]]; g.setTransform(k, 0, 0, k, x * k, (tall / 2 + 360) * k); if (l[1]) { g.fill(shape(o[1])); g.stroke(shape(o[1])); } else g.fill(shape(o[1] + o[2])); }
+    });
+    return e;
+  }
   function land(n, school, gain, crit) {
     if (off() && ch !== 2) return;
-    var c = SCHOOL[off() ? gain ? 'gameHeal' : school === 'physical' ? 'gameBlow' : 'gameSpell' : gain ? 'heal' : school], e = el('span', 'hit', n), side = gain ? 1 : -1, x = side * (48 + (slot++ % 3) * 14), u = 'calc(var(--u)*';
-    e.setAttribute('data-n', n); e.style.setProperty('--n', c[0]); e.style.setProperty('--o', off() ? 'transparent' : c[1]); e.style.setProperty('--s', crit ? 26 : 18);
+    var c = SCHOOL[off() ? gain ? 'gameHeal' : school === 'physical' ? 'gameBlow' : 'gameSpell' : school], e = el('span', 'hit'), side = gain ? 1 : -1, x = side * (48 + (slot++ % 3) * 14), u = 'calc(var(--u)*';
+    e.setAttribute('data-n', n); e.setAttribute('data-c', c); e.style.setProperty('--s', crit ? 26 : 18);
     box.appendChild(e); while (box.children.length > 9) box.removeChild(box.firstChild);
     var k = room(e, crit ? 26 : 18); if (!k) { e.remove(); return; }
+    e.appendChild(number(n, off() ? [c[0], 'transparent'] : c, parseFloat(getComputedStyle(e).fontSize)));
     var at = function (dx, y, s) { return 'translate(-50%,-50%) translate(' + u + 'var(--hx)*' + (x + dx) + '),' + u + 'var(--rise)*' + y * k + ')) scale(' + s + ')'; };
     if (!e.animate || still.matches) { e.style.transform = at(0, -20 - (slot % 3) * 26, 1); setTimeout(function () { e.remove(); }, 1900); return; }
     e.animate([{ transform: at(0, 20, crit ? 1.4 : 1), opacity: 1 }, { transform: at(0, 6, 1), opacity: 1, offset: .095 }, { transform: at(side * 8, -88, 1), opacity: 1, offset: .684 }, { transform: at(side * 12, -136, 1), opacity: 0 }], { duration: 1900 }).onfinish = function () { e.remove(); };
@@ -127,10 +144,11 @@
   function health(v) { life = Math.max(1, Math.min(LIFE, Math.round(v))); $('hp').style.setProperty('--v', life / LIFE); $('hp-now').textContent = life; $('hp-share').textContent = Math.round(life / LIFE * 100) + '%';
     var s = life / LIFE, k = Math.max(0, 2 * s - 1), c = function (x) { return Math.round(255 * x); }; film.style.setProperty('--elv', 'rgb(' + [c(1 - .69 * k), c(s < .5 ? 2 * s : 1 - .69 * k), c(.31 * k)] + ')'); clues(); }      // ElvUI's own bar: grey when full, yellow at half, red at the end
   function hurt(n, school, crit) { land('-' + n, school, false, crit); health(life - n); }
-  function heal(n) { land('+' + n, 'holy', true); health(life + n); }
+  function weapon(i) { return CLASS[i][3] !== 'physical' ? CLASS[i][3] : CLASS[i][0] === 'Hunter' || turn % 2 ? 'ability' : 'physical'; }      // a hunter lands abilities alone: whether the game counts Auto Shot as a swing is not known yet
+  function heal(n) { land('+' + n, CLASS[you][3] === 'nature' ? 'mend' : 'heal', true); health(life + n); }
 
   /* ---- the bars run on the browser's own animations, so nothing is drawn by hand; ten times a second the numbers follow. All of it stops when you can't see it ---- */
-  var CAST = 2500, SWING = 1700, EVERY = 1600, now = 1500, last = 1500, seen = true, turn = 0, lastCast = 0, beat = 0, order = ['physical', 'holy', 'fire', 'nature', 'frost', 'shadow', 'arcane'];
+  var CAST = 2500, SWING = 1700, EVERY = 1600, now = 1500, last = 1500, seen = true, turn = 0, lastCast = 0, beat = 0, order = ['physical', 'holy', 'fire', 'nature', 'frost', 'shadow', 'arcane'], rain = ['ability'].concat(order);
   function run(id, ms) { var e = $(id); return e.animate ? e.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], { duration: ms, iterations: Infinity }) : null; }
   var bars = still.matches ? [] : [run('cast', CAST), run('swing', SWING)].filter(Boolean);
   bars.forEach(function (a) { a.currentTime = now; a.pause(); });
@@ -141,7 +159,7 @@
     $('swing-t').textContent = ((SWING - now % SWING) / 1000).toFixed(1); $('cd').style.setProperty('--cd', 1 - wait / 8000); $('cd-t').textContent = Math.ceil(wait / 1000); $('buff-t').textContent = Math.ceil(30 - now / 1000 % 30); $('bad-t').textContent = Math.ceil(12 - now / 1000 % 12);
     if (c < lastCast && ch < 3) heal(96 + turn % 4 * 7);
     lastCast = c;
-    if (now - last > EVERY && ch < 3) { last = now; turn++; hurt(turn % 5 ? 41 + turn * 17 % 38 : 124, ch === 2 ? order[turn % 7] : CLASS[foe][3], turn % 5 === 0); }
+    if (now - last > EVERY && ch < 3) { last = now; turn++; hurt(turn % 5 ? 41 + turn * 17 % 38 : 124, ch === 2 ? rain[turn % 8] : weapon(foe), turn % 5 === 0); }
   }
   function wind() {
     var on = seen && !d.hidden && !still.matches;
@@ -218,9 +236,10 @@
   row('you', you, dress); row('foe', foe, walk);
   for (var i = 0; i < 60; i++) $('ticks').appendChild(el('i'));
   $('level').oninput = look; $('ui').addEventListener('change', function (e) { by = e.target.value; turned(); });
+  // Physical lands a swing, then an ability
   order.concat('heal').forEach(function (s) {
-    var b = el('button', '', s === 'heal' ? 'Heal' : s.charAt(0).toUpperCase() + s.slice(1)); b.type = 'button'; b.style.setProperty('--n', SCHOOL[s][0]);
-    b.onclick = function () { turn++; if (s === 'heal') heal(96); else hurt(60 + turn * 13 % 40, s); }; $('schools').appendChild(b);
+    var b = el('button', '', s === 'heal' ? 'Heal' : s.charAt(0).toUpperCase() + s.slice(1)); b.type = 'button'; b.setAttribute('data-s', s); b.style.setProperty('--n', SCHOOL[s][0]);
+    b.onclick = function () { turn++; if (s === 'heal') heal(96); else hurt(60 + turn * 13 % 40, s); if (s === 'physical') setTimeout(function () { hurt(140 + turn * 13 % 40, 'ability'); }, 600); }; $('schools').appendChild(b);
   });
   stage.addEventListener('keydown', function (e) {      // the action bar's own keys, while you are on the screen
     var k = +e.key; if (k >= 1 && k <= 9 && !e.ctrlKey && !e.metaKey && !e.altKey) { var r = d.querySelectorAll(ch === 1 ? '#foe input' : '#you input')[k - 1]; if (r.offsetParent) { r.checked = true; r.onchange(); r.focus(); } }

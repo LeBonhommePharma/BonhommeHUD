@@ -55,7 +55,8 @@ These are on from the first login, with ElvUI or without.
 - **Swing timers** for warriors, rogues, paladins, shamans, druids and hunters, and a **shot or wand timer** for hunters, priests, mages and warlocks.
   They take the place of the game's own. The swing timers stay off in a healing or casting spec, and all of them start off when another add-on
   draws its own.
-- **Combat text on yourself:** a hit in the colour of its school, a heal in mint, and the buffs and debuffs that land on you and fade.
+- **Combat text on yourself:** a plain swing in white, an ability of a weapon in yellow, any other hit in the colour of its school, a heal in mint,
+  and the buffs and debuffs that land on you and fade. White, yellow and mint numbers have their school's colour around them.
 - **Auction prices you have seen before,** on an item's tooltip and in a list beside the auction house. It starts empty and fills as you browse.
 - **Macros that aim at who is under your cursor,** for a priest, a paladin or a shaman, and one press for a paladin's blessings. You drag them onto
   your bars yourself.

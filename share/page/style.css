@@ -154,9 +154,8 @@ html:not(.both):not([data-theme="light"]) .world.d, html:not(.both)[data-theme="
 
 /* what lands on you */
 .hits { position: absolute; left: 0; top: calc(-72 * var(--u)); }
-.hit { position: absolute; font-weight: 800; line-height: 1; white-space: nowrap; font-size: calc(var(--s, 18) * var(--u) * var(--hitx, 1)); color: var(--n); transform: translate(-50%, -50%); will-change: transform, opacity; isolation: isolate; }
-.hit::before, .hit::after { content: attr(data-n); position: absolute; left: 0; top: 0; z-index: -1; }
-.hit::before { -webkit-text-stroke: .42em var(--o); } .hit::after { -webkit-text-stroke: .18em #000; }
+.hit { position: absolute; font-size: calc(var(--s, 18) * var(--u) * var(--hitx, 1)); transform: translate(-50%, -50%); will-change: transform, opacity; }
+.hit canvas { display: block; }
 
 /* friends around you, in the last chapter */
 .friends { opacity: 0; visibility: hidden; transition: opacity .4s, visibility .4s; }
@@ -208,6 +207,7 @@ html:not(.both):not([data-theme="light"]) .world.d, html:not(.both)[data-theme="
 .schools { display: flex; flex-wrap: wrap; gap: 8px; }
 .schools button { min-height: 44px; padding: 0 14px 0 12px; border-radius: 22px; background: var(--glass); color: var(--paper); box-shadow: 0 0 0 1px var(--hair) inset; font-weight: 600; font-size: .8125rem; display: inline-flex; align-items: center; gap: 8px; }
 .schools button::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--n); box-shadow: 0 0 0 1px #000; } .schools button:active { transform: translateY(1px); }
+/* palette-check-ignore-start: a weapon's button, white and yellow in orange, as its two hits */ .schools [data-s="physical"]::before { background: linear-gradient(90deg, #fff 50%, #ff0 50%); box-shadow: 0 0 0 2px #FF9300; } /* palette-check-ignore-end */
 
 /* chapters 3 and 4: one key */
 .key { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 76px; padding: 12px 20px 12px 12px; border-radius: 16px; background: var(--glass); color: var(--paper); box-shadow: 0 0 0 1px var(--hair) inset, 0 5px 0 #000; font-weight: 700; text-align: left; transition: transform .08s, box-shadow .08s; }
