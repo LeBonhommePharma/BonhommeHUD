@@ -277,4 +277,26 @@ check('7 no text on your own bar to go by: ElvUI\'s size stays, no fault', (w.ev
 w = on('breakText = false '); w.run('breakText = true GetCameraZoom = function() return 39 end'); run(w, 3)
 check('7 a client that will not write it: the bars are where they belong', 2 <= box(w, CAST)[1] - box(w, OWN)[3] <= 6, True)
 
+print('== 6. a row of cooldown icons beside your own bar, on the 4K layout (his screenshots of 1.36.0: three units too high)')
+ROW = r"""
+local function rect(f, w, h) f.GetWidth, f.GetHeight = function() return w end, function() return h end f.GetEffectiveScale = function(s) return s.scale end
+  f.GetRect = function(s) local l, t, r, b = Spot(s) return l / s.scale, -b / s.scale, (r - l) / s.scale, (b - t) / s.scale end end
+function Spot(f) if f == PersonalResourceDisplayFrame then return Box(f) end
+  local _, T, R = Box(PersonalResourceDisplayFrame) local p, s = f.points[1], f.scale local x, y = R + p[4] * s, T - p[5] * s return x, y, x + 114 * s, y + 30 * s end          -- hung by its top left on the top right
+Native("UtilityCooldownViewer", true, { { "TOPLEFT", "PersonalResourceDisplayFrame", "TOPRIGHT", 4, 1 } })
+rect(UtilityCooldownViewer, 114, 30) rect(PersonalResourceDisplayFrame, 200, 34)
+EditModeManagerFrame.IsEditModeActive = function() return opened end
+EditModeManagerFrame.EnterEditMode = function() opened = true end
+EditModeManagerFrame.ExitEditMode = function() opened = false end
+function Off() local _, t, _, b = Spot(UtilityCooldownViewer) local _, T, _, B = Box(PersonalResourceDisplayFrame) return ("%.2f"):format((t + b - T - B) / 2) end
+"""
+w = on(ROW)
+check('6 level with your bar', (w.ev('Off()'), w.ev('NS.Near.lastError and NS.Near.lastError.text')), ('0.00', None))
+w.run('EditModeManagerFrame:EnterEditMode()'); run(w, 1)
+check('6 Edit Mode opens: where the game has it, so that a drag saves your place and not ours', w.ev('At("UtilityCooldownViewer")'), 'TOPLEFT PersonalResourceDisplayFrame TOPRIGHT 4 1')
+w.run('EditModeManagerFrame:ExitEditMode()'); run(w, 1)
+check('6 ... and level again when it closes', w.ev('Off()'), '0.00')
+w.slash('mac'); run(w, 1)
+check('6 /bhud mac: as the game has it', w.ev('At("UtilityCooldownViewer")'), 'TOPLEFT PersonalResourceDisplayFrame TOPRIGHT 4 1')
+
 finish()

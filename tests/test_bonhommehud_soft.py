@@ -37,6 +37,7 @@ function NewObject(kind, name, parent)
     function o:SetVertexColor(r, g, b, a) if type(r) ~= "number" then error("SetVertexColor") end self.color = { r, g, b } self.alpha = a or 1 end
     function o:GetVertexColor() local c = self.color or { 1, 1, 1 } return c[1], c[2], c[3], self.alpha end
     function o:SetAllPoints(f) self.points = { { "ALL", f or self.parent } } self.all = f or self.parent end
+    function o:GetPoint(i) local p = self.points[i or 1] if p then return p[1], p[2], p[3], p[4], p[5] end end
     function o:GetWidth() local a = self.all if a then return a:GetWidth() end return self.w end
     function o:GetHeight() local a = self.all if a then return a:GetHeight() end return self.h end
     function o:HookScript(k, f) if k ~= "OnShow" and k ~= "OnHide" then error("a picture has no " .. k, 2) end self.scripts = self.scripts or {} self.scripts[k] = f end
@@ -110,10 +111,27 @@ XP = NewObject("StatusBar", nil, holder) XP.w, XP.h, XP.holder = 638.7, 12.7, ho
 for _, k in ipairs({ "Rested", "Quest" }) do XP[k] = NewObject("StatusBar", nil, holder) XP[k].w, XP[k].h = 638.7, 12.7 end          -- beside it in the holder, not in it (Experience.lua:296, 305)
 function DB:RegisterCustomQuestXPWatcher(name, f) self.watch = self.watch or {} self.watch[name] = f end          -- Experience.lua:190, called each time ElvUI has counted your quests
 -- what Polestar lays over that bar once a quest is ready to hand in (QoL/QuestXP.lua:92 to 131): a pale box, and "+1 level" above it, where the reputation bar is
-function Pole() local f = NewObject("Frame", nil, holder) f.Tint = f:CreateTexture() f.Tint.alpha = 0.5 local l = f:CreateFontString() f.LevelLabel = l function l:SetTextColor(...) self.ink = { ... } end function l:GetTextColor() return unpack(self.ink) end l:SetTextColor(91 / 255, 149 / 255, 80 / 255, 1) f.LevelLabel:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, 2) return f end
+function Pole() local f = NewObject("Frame", nil, holder) f.Tint = f:CreateTexture() f.Tint.alpha = 0.5 local l = f:CreateFontString() f.LevelLabel = l function l:SetTextColor(...) self.ink = { ... } end function l:GetTextColor() return unpack(self.ink) end l:SetTextColor(91 / 255, 149 / 255, 80 / 255, 1) f.LevelLabel:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, 2)
+  -- the box as Polestar draws it (QuestXP.lua:39 to 78): two units inside the bar on every side, one unit short, and cut by a picture of the game's
+  f.w, f.h, f.all = XP.w, XP.h, XP f.Tint:AddMaskTexture(f:CreateMaskTexture())
+  function f.Tint:SetSize(w, h) self.w, self.h = w, h end function f.Tint:SetWidth(w) self.w = w end function f.Tint:SetHeight(h) self.h = h end function f.Tint:GetSize() return self.w, self.h end
+  function f:Draw(from, to) local a, b, h = math.max(from * self.w, 2), math.min(to * self.w, self.w - 2), self.h self.Tint:ClearAllPoints() self.Tint:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", a, 1.5) self.Tint:SetSize(b - a - 1, h - 4) end
+  f:Draw(0.5, 0.75) return f end
+function tint(f) local t = f.Tint return ("%.1f to %.1f, %.1f high from %.1f"):format(t.points[1][4], t.points[1][4] + t.w, t.h, t.points[1][5]) end
 function counted(shown) XP.Quest.shown = shown for _, f in pairs(DB.watch or {}) do f(100) end end
 local vh = Template(NewObject("Frame"), "Default") vh.w, vh.h = 10, 138
+-- the nineteen lines that part a bar in twenty (DataBars.lua:63 to 95): two units shorter than the bar is set to, and black
+function DB:UpdateBarBubbles(bar) if not bar.bubbles then return end local up = bar.upright local long = (up and bar.db.height or bar.db.width) * 0.05
+  for i, b in ipairs(bar.bubbles) do b.points = {} b.w, b.h = up and bar.db.width - 2 or 1, up and 1 or bar.db.height - 2 if up then b:SetPoint("TOP", bar, "BOTTOM", 0, long * i) else b:SetPoint("RIGHT", bar, "LEFT", long * i, 0) end end end
+function Lines(bar, w, h, up) bar.db, bar.upright, bar.bubbles = { width = w, height = h }, up, {} for i = 1, 19 do bar.bubbles[i] = bar:CreateTexture(nil, "OVERLAY") bar.bubbles[i]:SetColorTexture(0, 0, 0) end DB:UpdateBarBubbles(bar) end
+function DB:UpdateAll() for _, bar in pairs(self.StatusBars) do self:UpdateBarBubbles(bar) end end
+function line(b) local o = {} for i, p in ipairs(b.points) do o[i] = ("%s %s %g %g"):format(p[1], p[3], p[4], p[5]) end return table.concat(o, ", ") end
 Rep = NewObject("StatusBar", nil, vh) Rep.w, Rep.h, Rep.holder = 8.7, 136.7, vh DB.StatusBars.Reputation = Rep
+Lines(XP, 640, 14) Lines(Rep, 10, 138, true)
+-- the button that takes you off a flight or a vehicle, as ElvUI dresses it (ActionBars.lua:586): a frame of its own behind it, one unit wider, and three pictures
+function Leaver(bare) local b = NewObject("Button") b.w, b.h = 26, 26 for _, k in ipairs({ "normal", "pushed", "hover" }) do b[k] = b:CreateTexture() end
+  function b:GetNormalTexture() return self.normal end function b:GetPushedTexture() return self.pushed end if not bare then Backed(b) end return b end
+MainMenuBarVehicleLeaveButton = Leaver()
 local cbs = {}
 ElvUF = { objects = {}, RegisterInitCallback = function(_, f) cbs[#cbs + 1] = f end }
 function Make(f) ElvUF.objects[#ElvUF.objects + 1] = f for _, cb in ipairs(cbs) do cb(f) end return f end
@@ -146,9 +164,16 @@ function Viewer(name, n)
   local v = NewObject("Frame", name) _G[name] = v v.items = {} for i = 1, n do v.items[i] = Item(50) end
   v.itemFramePool = { EnumerateActive = function() return pairs(setmetatable({}, nil)) end }
   v.itemFramePool.EnumerateActive = function() local t = {} for _, it in ipairs(v.items) do t[it] = true end return pairs(t) end
+  v.iconPadding, v.iconScale = 2, 1          -- as on LP's screen
+  function v:GetAdditionalPaddingOffset() return -4 end
   function v:OnAcquireItemFrame(it) end
   return v
 end
+-- the damage meter, as ElvUI dresses it (Skins/DamageMeter.lua): the head of each window is one flat see-through picture without a border
+function Meter(plain) local m = NewObject("Frame") m.w, m.h, m.IsSkinned = 401, 220, not plain m.Header = m:CreateTexture(nil, "BACKGROUND") m.Header.w, m.Header.h = 383, 30 m.Header:SetVertexColor(0.06, 0.06, 0.06, 0.8) return m end
+meters = { Meter(), Meter(true) }
+function DamageMeter:ForEachSessionWindow(f) for _, m in ipairs(meters) do f(m) end end
+function DamageMeter:SetupSessionWindow() end
 Viewer("EssentialCooldownViewer", 3) Viewer("UtilityCooldownViewer", 2) Viewer("BuffIconCooldownViewer", 0)
 
 ---- what a check asks ----
@@ -215,7 +240,27 @@ e, k = w.ev('NS.Round.Edge(middle.backdrop)'), (98 - 2 * w.ev('NS.Round.Edge(mid
 check('2 ... two pixels wide on every side: the inside is that much smaller', [round(v, 3) for v in (w.ev((RING % 1) + '.cut[2].points[1][4]'), w.ev((RING % 1) + '.cut[2].points[1][5]'), w.ev((RING % 1) + '.cut[2].h'), w.ev((RING % 2) + '.cut[2].points[1][4]'))], [round(v, 3) for v in (e - 4 * k, 4 * k - e, 64 * k, 4 * k - e)])
 check('2 ... a bar without a panel has none', w.ev('around(bare.backdrop, 1) and around(bare.backdrop, 1).shown or false'), False)
 check('2 a cooldown icon of the game: cut, with an edge, its square one gone', (w.ev('by(EssentialCooldownViewer.items[1].Icon)'), w.ev('by(edge(EssentialCooldownViewer.items[1]))'), w.ev('EssentialCooldownViewer.items[1].Icon.backdrop.alpha')), ('theirs Round', 'Round Hole', 0))
-check('2 ... each gives a unit on every side, so there is air between two', (w.ev('edge(EssentialCooldownViewer.items[1]).points[1][4]'), w.ev('EssentialCooldownViewer.items[1].Cooldown.points[1][4]')), (1, 1))
+AIR = """PixelUtil = { GetPixelToUIUnitFactor = function() return 768 / 2160 end }          -- his 4K screen, where a unit is 1.5 pixels
+function Rows(v, padding, scale) v.iconPadding, v.iconScale = padding, scale for _, it in ipairs(v.items) do it.scale = 768 / 1440 * scale v:OnAcquireItemFrame(it) end end"""
+def air(v, padding, scale, corners=True):
+    """pixels between the edges of two neighbours: what the game leaves (its own four units less than the setting, CooldownViewer.lua:2015 and 2061) and what each icon gives"""
+    w.run('Rows(%s, %r, %r)' % (v, padding, scale))
+    i = v + '.items[1]'
+    return round((padding - 4 + 2 * w.ev('edge(%s).points[1][4]' % i) * scale) * 1.5, 2), round(w.ev('edge(%s).points[1][4]' % i) - w.ev('%s.Cooldown.points[1][4] or 0' % i), 3)
+w = on(AIR)
+check('2 ... four pixels of air between two, two edges wide, though the game lays them over each other (his screenshots of 1.36.0: they touch), at any size of icon', [air(v, 2, z) for v in ('EssentialCooldownViewer', 'UtilityCooldownViewer') for z in (1, 0.8, 1.4)], [(4, 0)] * 6)
+check('2 ... and at any space set in Edit Mode, never more than it asks for once that is wider', [air('EssentialCooldownViewer', n, 1)[0] for n in (0, 4, 5, 6, 7, 10, 14)], [4, 4, 4, 4, 4.5, 9, 15])
+air('EssentialCooldownViewer', 14, 1)
+check('2 ... where the icons are far enough apart each is whole, and so is its shade', (w.ev('edge(EssentialCooldownViewer.items[1]).points[1][4]'), w.ev('EssentialCooldownViewer.items[1].Cooldown.points[1][4]'), ok(w)), (0, 0, None))
+w = on()
+HEAD = lambda i: [w.ev('by(meters[%d].Header)' % i)] + [w.ev('around(meters[%d], %d) and around(meters[%d], %d).shown and by(around(meters[%d], %d)) or ""' % ((i, n) * 3)) for n in (1, 2)]          # noqa: E731
+check('2 the head of the damage meter (square, without an edge on his screenshots of 1.36.0): the shape and the ink edge of the middle bar\'s panel, as see-through as before', (HEAD(1), w.ev('meters[1].Header.alpha')), (['SideL SideR', 'SideL HoleL', 'SideR HoleR'], 0.8))
+check("2 ... one that ElvUI leaves in the game's own look stays so", HEAD(2), ['', '', ''])
+w.run('meters[3] = Meter() DamageMeter:SetupSessionWindow()'); w.advance(1)
+check('2 ... a second window that you open later', HEAD(3), ['SideL SideR', 'SideL HoleL', 'SideR HoleR'])
+OFF = 'MainMenuBarVehicleLeaveButton'
+check('2 the button that takes you off a flight (square on his screenshot of 1.36.0): its three pictures cut, our edge as large as ElvUI had its own, that one gone',
+      ([w.ev('by(%s.%s)' % (OFF, k)) for k in ('normal', 'pushed', 'hover')], w.ev('by(edge(%s) or { cut = {} })' % OFF), w.ev('ink(edge(%s) or { color = {} })' % OFF), w.ev('edge(%s) ~= nil and edge(%s).points[1][2] == %s.backdrop' % (OFF, OFF, OFF)), w.ev(OFF + '.backdrop.alpha')), (['Round'] * 3, 'Round Hole', True, True, 0))
 w.run('Late = Item(30) UtilityCooldownViewer:OnAcquireItemFrame(Late)')
 check('2 one that comes later too', w.ev('by(Late.Icon)'), 'theirs Round')
 
@@ -244,17 +289,37 @@ for w1, h1, said1 in ((28, 28.000002, 'a hair higher than wide'), (28.000002, 28
 check('3 the experience bar, and the rested and quest bars that lie beside it', (w.ev('by(XP.tex)'), w.ev('by(XP.Rested.tex)'), w.ev('by(XP.Quest.tex)'), w.ev('hidden(XP.holder)')), ('EndL EndR',) * 3 + (True,))
 check('3 ... each with masks of its own, and one edge for the three', (w.ev('XP.Rested.tex.cut[1] ~= nil and XP.Rested.tex.cut[1].parent == XP.Rested'), w.ev('(function() local n = 0 for _, t in ipairs(XP.holder.regions) do if t.sub == -8 then n = n + 1 end end return n end)()')), (True, 1))
 check('3 an upright bar is round above and below', (w.ev('by(Rep.tex)'), w.ev('high(Rep.tex, 1)')), ('EndT EndB', 4.35))
+check('3 ... the lines that part it run from edge to edge, in ink (a pixel short above and below in his screenshots of 1.36.0)', [w.ev('line(XP.bubbles[%d])' % i) for i in (1, 19)] + [w.ev('ink({ color = XP.bubbles[3].fill })')], ['TOPRIGHT TOPLEFT 32 0, BOTTOMRIGHT BOTTOMLEFT 32 0', 'TOPRIGHT TOPLEFT 608 0, BOTTOMRIGHT BOTTOMLEFT 608 0', True])
+check('3 ... an upright bar has them from side to side', w.ev('line(Rep.bubbles[2])'), 'TOPLEFT BOTTOMLEFT 0 13.8, TOPRIGHT BOTTOMRIGHT 0 13.8')
+w.run('ElvUI[1].DataBars:UpdateAll()')
+check('3 ... also after ElvUI places them again', w.ev('line(XP.bubbles[1])'), 'TOPRIGHT TOPLEFT 32 0, BOTTOMRIGHT BOTTOMLEFT 32 0')
+w.slash('corners off')
+check("3 ... off: the damage meter's head is square again", HEAD(1), ['', '', ''])
+check("3 ... off: ElvUI's own, and the flight button too", (w.ev('line(XP.bubbles[1])'), w.ev('XP.bubbles[1].fill[3]'), w.ev(OFF + '.backdrop.alpha'), w.ev('by(%s.normal)' % OFF)), ('RIGHT LEFT 32 0', 0, 1, ''))
+w.slash('corners on')
 check('3 the edge is two pixels: what ElvUI left for its border, and the rest outside it', round(w.ev('-edge(XP.holder).points[1][4]') + (14 - 12.7) / 2, 2), round(w.ev('NS.Round.Edge(XP.holder)'), 2))
 w.run('A = NewObject("Button") A.Health = Status(A, 237, 40, 1, 1) A.Power = Status(A, 100, 8, 60, 4) Make(A)'); w.advance(1)
 check('3 a power bar set into the health bar is a piece of its own, and the health bar has all four corners', parts('A'), ['SideL SideR', 'EndL EndR'])
 
 w = on('', 'counted(true) Q = Pole() counted(true)'); w.advance(3)
 at = lambda: [w.ev('Q.LevelLabel.points[%d][%d]' % (w.ev('#Q.LevelLabel.points'), i)) for i in (1, 3, 4, 5)]          # noqa: E731
-check("3 Polestar's pale box on the experience bar, your quests ready to hand in, stays as Polestar has it, also under ElvUI's own green", (w.ev('Q.Tint.alpha'), ok(w)), (0.5, None))
+check("3 Polestar's pale box on the experience bar, your quests ready to hand in, keeps its colour, its start and its end, also under ElvUI's own green", (w.ev('Q.Tint.alpha'), w.ev('tint(Q)').split(',')[0], ok(w)), (0.5, '319.4 to 478.0', None))
+check('3 ... as high as the bar, where it lay two units inside it with square ends (his screenshots of 1.36.0), and cut with the ends of the bar', (w.ev('tint(Q)').split(', ')[1], w.ev('by(Q.Tint)'), w.ev('#Q.Tint.cut == 3 and Q.Tint.cut[2].parent == Q')), ('12.7 high from 0.0', 'theirs EndL EndR', True))
+w.run('Q:Draw(0.1, 0.4)')
+check('3 ... also after Polestar draws it again', w.ev('tint(Q)'), '63.9 to 254.5, 12.7 high from 0.0')
+w.run('Q:Draw(0.9, 1)')
+check('3 ... and to the very end of the bar when your quests fill it', w.ev('tint(Q)'), '574.8 to 638.7, 12.7 high from 0.0')
 check('3 ... its "+1 level" is in the end of that bar, no longer across the reputation bar, also when it came long after the login', (w.ev('Q.LevelLabel.points[1][2] == XP'), w.ev('#Q.LevelLabel.points'), at()), (True, 1, ['RIGHT', 'RIGHT', -8, 0]))
 check("3 ... in white, like the bar's own words: its green can't be read on ElvUI's", [w.ev('Q.LevelLabel.ink[%d]' % i) for i in (1, 2, 3)], [1, 1, 1])
 w.slash('corners off'); w.advance(1)
+check('3 ... off: the box as Polestar draws it, now and the next time', (w.ev('tint(Q)'), w.ev('by(Q.Tint)'), w.run('Q:Draw(0.5, 0.75)'), w.ev('tint(Q)')), ('574.8 to 635.7, 8.7 high from 1.5', 'theirs', None, '319.4 to 478.0, 8.7 high from 1.5'))
+w.slash('corners on'); w.advance(1)
+check('3 ... on again', (w.ev('tint(Q)'), w.ev('by(Q.Tint)')), ('319.4 to 478.0, 12.7 high from 0.0', 'theirs EndL EndR'))
+w.slash('corners off'); w.advance(1)
 check('3 ... off: as Polestar has it', (w.ev('Q.Tint.alpha'), at(), [round(255 * w.ev('Q.LevelLabel.ink[%d]' % i)) for i in (1, 2, 3)]), (0.5, ['BOTTOMLEFT', 'TOPLEFT', 0, 2], [91, 149, 80]))
+
+w = on('', 'counted(true) Q = Pole() Q.Tint:AddMaskTexture(Q:CreateMaskTexture()) counted(true)'); w.advance(3)
+check('3 ... a box that has two pictures of its own to cut it, so ours have no room: left as Polestar draws it', (w.ev('tint(Q)'), w.ev('by(Q.Tint)'), ok(w)), ('319.4 to 478.0, 8.7 high from 1.5', 'theirs theirs', None))
 
 print('== 4. your own bar, the swing bars')
 OWN = r'''
@@ -313,6 +378,86 @@ check('5 a nameplate gets lower: its ends follow at once', w.ev('wide(N2.Health.
 w.run('B2.w, B2.h = 60, 60 ElvUI[1].ActionBars:StyleButton(B2)'); w.advance(1)
 check('5 a button gets larger: the inside of its edge follows', round(w.ev('edge(B2).cut[2].points[1][4]'), 2), round(w.ev('NS.Round.Edge(B2) - (60 - 2 * NS.Round.Edge(B2)) / 14'), 2))
 
+print("== 5b. the map's tracking button beside the quest guide's")
+# LP's screenshots of 1.36.0: the magnifier lay over a third of the guide's star, both at the lower left of his round map. ElvUI puts the one there (Minimap.lua,
+# HandleTrackingButton: a point, then a scale of its own), the guide the other (MinimapButton.lua, place: on the map's edge, at the angle it was dragged to)
+MAP = r"""
+PixelUtil = { GetPixelToUIUnitFactor = function() return 768 / 2160 end }
+Minimap = NewObject("Frame", "Minimap", UIParent)
+local MX, MY, W, K = 1000, 500, 200, 0.5333          -- the map: its lower left corner, its side, its scale
+local SIDE = { LEFT = { 0, 0.5 }, RIGHT = { 1, 0.5 }, TOP = { 0.5, 1 }, BOTTOM = { 0.5, 0 }, CENTER = { 0.5, 0.5 }, BOTTOMLEFT = { 0, 0 }, BOTTOMRIGHT = { 1, 0 }, TOPLEFT = { 0, 1 }, TOPRIGHT = { 1, 1 } }
+function OnMap(name, w, scale)
+  local f = NewObject("Button", name, UIParent) f.w, f.h, f.eff = w, w, scale
+  function f:GetEffectiveScale() return self.eff end
+  function f:SetScale(v) self.eff = v end
+  function f:SetSize(a, b) self.w, self.h = a, b end
+  function f:IsVisible() return self.shown end
+  function f:Show() self.shown = true if self.scripts.OnShow then self.scripts.OnShow(self) end end
+  function f:Hide() self.shown = false if self.scripts.OnHide then self.scripts.OnHide(self) end end
+  function f:GetNumPoints() return #self.points end
+  function f:SetPoint(p, rel, to, x, y) moves = (moves or 0) + 1 if type(to) == "number" then to, x, y = p, to, x end self.points[#self.points + 1] = { p, rel, to, x, y } end
+  function f:ClearAllPoints() self.points = {} end
+  function f:GetPoint(i) local p = self.points[i or 1] if p then return unpack(p) end end
+  function f:GetRect()
+    local p = self.points[1] if not p then return end
+    if p[2] ~= Minimap then return 0, 9999, self.w, self.h end
+    local to, own, k = SIDE[p[3]], SIDE[p[1]], K / self.eff
+    return (MX + to[1] * W) * k + p[4] - own[1] * self.w, (MY + to[2] * W) * k + p[5] - own[2] * self.h, self.w, self.h
+  end
+  return f
+end
+MinimapCluster = NewObject("Frame", "MinimapCluster", UIParent)
+Glass = OnMap(nil, 17, 1) MinimapCluster.Tracking = Glass
+Glass.Button = NewObject("Button", nil, Glass)          -- what is seen is a picture on a button inside it, and larger than it (Minimap.xml: 17 and 23)
+local seen = NewObject("Texture", nil, Glass.Button) Glass.Button.StateTexture = seen
+function seen:GetRect() local l, b, w, h = Glass:GetRect() if l then return l - 2, b - 2, w + 4, h + 4 end end
+function seen:GetEffectiveScale() return Glass.eff end
+GX, GY = -2, -2
+function Handle() Glass:ClearAllPoints() Glass:SetPoint("BOTTOMLEFT", Minimap, GX, GY) Glass:SetScale(1.2 * K) end          -- ElvUI's; the game holds on to it as it was at the login
+Handle()
+function Star(angle, size) local s = PolestarMinimapButton or OnMap("PolestarMinimapButton", 32, K) PolestarMinimapButton = s if size then s:SetSize(size, size) end
+  s:ClearAllPoints() s:SetPoint("CENTER", Minimap, "CENTER", math.cos(math.rad(angle)) * 105, math.sin(math.rad(angle)) * 105) end
+local function px(f) local l, b, w, h = f:GetRect() local k = f:GetEffectiveScale() * 2160 / 768 return l * k, b * k, (l + w) * k, (b + h) * k end
+function Air() local a, b, c, d = px(Glass.Button and seen or Glass) local e, f, g, h = px(PolestarMinimapButton) local x, y = math.max(a - g, e - c), math.max(b - h, f - d) return ("%.1f"):format(math.max(x, y)) end
+function At() local p = Glass.points[1] return ("%d %s %s %.2f %.2f"):format(#Glass.points, p[1], p[3], p[4], p[5]) end
+"""
+HOME = '1 BOTTOMLEFT BOTTOMLEFT -2.00 -2.00'
+w = on(MAP + 'Star(225) WAS = Air() ')
+check('5b they lay over each other; now the magnifier stands beside the star, two pixels off, at the height it had', (float(w.ev('WAS')) < -10, w.ev('Air()'), w.ev('Glass.points[1][5]'), w.ev('Glass.points[1][4] < -2'), ok(w)), (True, '2.0', -2, True, None))
+n = w.ev('moves'); w.run('for i = 1, 5 do NS.Soft.Look() NS.Soft.Apply() end')
+check('5b ... looked at again and again: not moved again', w.ev('moves') - n, 0)
+w.run('Glass.eff = 1 Handle()')          # the point first, then its scale
+check('5b ElvUI puts it back in its place: beside again in the same call', (w.ev('Air()'), ok(w)), ('2.0', None))
+w.run('Star(90)')
+check("5b the star is dragged to the top: the magnifier is where ElvUI has it", w.ev('At()'), HOME)
+w.run('GX = 20 Handle() Star(225)')
+check('5b the star is on its left: it goes to the right', (w.ev('Air()'), w.ev('Glass.points[1][4] > 20')), ('2.0', True))
+w.run('GX = -2 Handle() Star(225, 64)')
+check('5b a larger star: still beside', w.ev('Air()'), '2.0')
+w.run('PolestarMinimapButton:SetSize(20, 20)')
+check('5b ... a smaller one: no further off than it must be', w.ev('Air()'), '2.0')
+w.run('Star(225, 32) PolestarMinimapButton:Hide()')
+check("5b the star is switched off: ElvUI's place", w.ev('At()'), HOME)
+w.run('PolestarMinimapButton:Show()')
+check('5b ... on: beside', w.ev('Air()'), '2.0')
+w.slash('corners off')
+check("5b corners off: ElvUI's place", w.ev('At()'), HOME)
+w.slash('corners on')
+check('5b ... on: beside', w.ev('Air()'), '2.0')
+w = on(MAP + 'Glass.Button = nil Star(225) ')
+check('5b a client whose magnifier is one picture alone: beside too', (w.ev('Air()'), ok(w)), ('2.0', None))
+w = on(MAP)
+w.run('Star(225) NS.Soft.Look()')
+check('5b a star that the guide makes later: beside at the next look', (w.ev('Air()'), ok(w)), ('2.0', None))
+w = on(MAP + 'Star(225) Glass:ClearAllPoints() Glass:SetPoint("BOTTOM", UIParent, "TOP", 0, 5000) ')
+check('5b a magnifier that ElvUI keeps off the screen: left there', (w.ev('At()'), ok(w)), ('1 BOTTOM TOP 0.00 5000.00', None))
+w = on(MAP + 'Star(225) Glass:SetPoint("TOPRIGHT", Minimap, "TOPRIGHT", 0, 0) n = moves ')
+check('5b one that hangs by two points, by another addon: left alone', (w.ev('moves - n'), ok(w)), (0, None))
+w = on(MAP + 'Star(225) Glass.IsProtected = function() return true end n = moves InCombatLockdown = function() return true end ')
+check('5b one that the game guards, in a fight: not touched', (w.ev('moves - n'), ok(w)), (0, None))
+for name, setup in (('no guide', MAP), ('no magnifier', MAP + 'Star(225) MinimapCluster.Tracking = nil '), ('no map', 'MinimapCluster = nil ')):
+    check('5b %s: no fault' % name, ok(on(setup)), None)
+
 print('== 6. off, on, the cost, and what can fail')
 w = on('', 'U = Make(UnitFrame2(false)) N = Make(Nameplate())')
 n = w.ev('masks'); w.clear(); w.slash('corners off')
@@ -340,7 +485,9 @@ for name, setup in (('a client without masks', 'noMasks = true '), ('one of the 
     check('6 %s: all of it stays square, no fault' % name, (w.ev('square(B1)'), w.ev('by(B1.icon)'), w.ev('square(U.Health.backdrop)'), w.ev('U.Health.backdrop.Center.alpha'), ok(w)), (True, '', True, 1, None))
     w.clear(); w.slash('corners')
     check('6 %s: and /bhud corners says so' % name, said(w, 'start the game again'), True)
-w = on('ElvUI[1].ActionBars = nil ElvUI[1].DataBars = nil ElvUF = nil EssentialCooldownViewer = nil ')
+w = on('MainMenuBarVehicleLeaveButton = Leaver(true) ')
+check('6 a flight button that ElvUI leaves alone, or another addon shapes: left alone', (w.ev('by(MainMenuBarVehicleLeaveButton.normal)'), ok(w)), ('', None))
+w = on('ElvUI[1].ActionBars = nil ElvUI[1].DataBars = nil ElvUF = nil EssentialCooldownViewer = nil MainMenuBarVehicleLeaveButton = nil ')
 check('6 an ElvUI that is made another way: no fault', ok(w), None)
 w = on('', 'U = Make({}) U = Make({ Health = {}, Castbar = {} }) U = Make({ isNameplate = true })')
 check('6 a frame without the parts it should have: no fault', ok(w), None)

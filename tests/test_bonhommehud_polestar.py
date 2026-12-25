@@ -315,7 +315,7 @@ def toc_files(addons, name):
 class Real:
     """Polestar's addon, every file of its .toc in order, on its own stand-in for the game; then BonhommeHUD's Polestar.lua."""
 
-    def __init__(self, clone, bridge=True):
+    def __init__(self, clone, bridge=True, shapes=False):
         addons, stubs = os.path.join(clone, 'addon'), os.path.join(clone, 'tests', 'lua')
         self.lua = L = LuaRuntime(unpack_returned_tuples=True)
         L.execute('package.path = ... .. package.path', stubs + '/?.lua;')
@@ -342,6 +342,8 @@ class Real:
         L.execute('stub.login()')
         if bridge:
             L.execute('NS = { State = { touched = 0 } } function NS.State.Touch(part) NS.State.touched = NS.State.touched + 1 NS.State.part = part return true end')
+            for name in ('Round', 'Soft', 'Windows') if shapes else ():          # what gives its buttons their corners
+                L.execute('NS.Core = { DB = function() return {} end } local f = assert(loadstring(..., "@%s.lua")); f("BonhommeHUD", NS)' % name, open(os.path.join(ADDON, name + '.lua'), encoding='utf-8').read())
             L.execute('local f = assert(loadstring(..., "@Polestar.lua")); f("BonhommeHUD", NS)', BRIDGE)
 
     def ev(self, expr): return self.lua.eval(expr)
@@ -364,7 +366,7 @@ else:
     check('B1 the real Polestar answers at addon interface 1 and Skin API 2 or later', (r.ev('Polestar.API.version'), r.ev('Polestar.Theme.API_VERSION >= 2')), (1, True))
     check('B1 BonhommeHUD finds both, and the documented calls it uses exist', (r.ev('select(2, NS.Polestar.Parts()) ~= nil'), r.ev('select(3, NS.Polestar.Parts()) ~= nil'),
           [n for n in ('Polestar.On', 'Polestar.Off', 'Polestar.Theme.RegisterScheme', 'Polestar.Theme.RegisterSkin', 'Polestar.Theme.SkinId', 'Polestar.API.IsItemNeeded', 'Polestar.Compat.IsOnQuest') if r.ev('type(%s)' % n) != 'function']), (True, True, []))
-    check('B2 the real Polestar accepts the Bonhomme scheme and skin under its strict legibility check, with no change asked', (r.ev('NS.Polestar.state.look'), r.ev('NS.Polestar.state.lookNote == nil'), r.ev('NS.Polestar.lastError == nil')), (True, True, True))
+    check('B2 the real Polestar accepts the Bonhomme scheme under its strict legibility check, with no change asked, and the skin', (r.ev('NS.Polestar.state.look'), r.ev('NS.Polestar.state.lookNote == nil'), r.ev('NS.Polestar.lastError == nil')), (True, True, True))
     info = r.ev('Polestar.Theme.SkinInfo("bonhomme")')
     check('B2 it lists the skin as BonhommeHUD\'s, on its own look, wearing the scheme', (info and info['name'], info and info['addon'], info and info['base'], info and info['scheme'], info and info['builtin'], info and info['failed']), ('Bonhomme', 'BonhommeHUD', 'polestar', 'bonhomme', False, None))
     check('B2 and the scheme', (r.ev('Polestar.Theme.SchemeInfo("bonhomme").addon'), r.ev('Polestar.Theme.SchemeInfo("bonhomme").api')), ('BonhommeHUD', 2))
@@ -374,9 +376,25 @@ else:
     check('B3 before it is picked Polestar wears its own look', (r.ev('Polestar.Theme.SkinId()'), r.ev('NS.Polestar.SkinInUse()')), ('polestar', 'polestar'))
     r.run('Polestar.Set("ui.skin", "bonhomme")')        # the player's pick under Look, Theme: made here by the test, never by the addon
     rgb = lambda e: tuple(round(v * 255) for v in r.lua.eval('function() return ' + e + ' end')()[:3])
+    # Polestar keeps every text it draws readable: where one is not, on any of a look's six grounds, it darkens all six together by the least lightness that makes it so (its
+    # Theme.lua, keepLegible, and SkinCheck.lua, legibleGrounds: fourteen halvings). So the ground to expect is the HUD's ink after that rule: worked out here from the
+    # ink this addon hands over, with Polestar's own measure of what reads and its own step of lightness. Were the ink readable as it is, that would be the ink itself
+    GROUNDS = list(r.ev('Polestar.Theme.GROUNDS').values())
+    ink = {k: tuple(int(str(r.ev('NS.Polestar.SchemeSpec().tokens.%s' % k))[i:i + 2], 16) for i in (1, 3, 5)) for k in GROUNDS}
+    moved = r.lua.eval('''function(ink) local T, P = Polestar.Theme, {} for k, v in pairs(Polestar.Theme.PaletteFor("bonhomme")) do P[k] = v end
+        local function at(d) for _, k in ipairs(T.GROUNDS) do P[k] = d == 0 and { ink[k][1] / 255, ink[k][2] / 255, ink[k][3] / 255, 1 } or T.Shifted({ ink[k][1] / 255, ink[k][2] / 255, ink[k][3] / 255, 1 }, d) end return T.Legibility(P) >= 1 end
+        if not at(0) then local lo, hi = -1, 0 for _ = 1, 14 do local mid = (lo + hi) / 2 if at(mid) then lo = mid else hi = mid end end at(lo) end
+        return P end''')(r.lua.table_from({k: r.lua.table_from(v) for k, v in ink.items()}))
+    drawn = {k: tuple(round(moved[k][i] * 255) for i in (1, 2, 3)) for k in GROUNDS}
     # Polestar.lua is loaded alone here, without BonhommeHUD.lua's Highlight: the accent is its fallback, magnesium #DCDCE4
     check('B3 once picked, the real theme draws in the HUD\'s ink and text, and the accent (here the fallback: no class colour without BonhommeHUD.lua)', (r.ev('Polestar.Theme.SkinId()'), rgb('Polestar.Theme.Color("bg")'), rgb('Polestar.Theme.Color("text")'), rgb('Polestar.Theme.Color("textMuted")'), rgb('Polestar.Theme.Accent()')),
-          ('bonhomme', (0x08, 0x09, 0x1a), (0xe4, 0xe3, 0xf5), (0x8d, 0x8c, 0xb0), (0xdc, 0xdc, 0xe4)))
+          ('bonhomme', drawn['bg'], (0xe4, 0xe3, 0xf5), (0x8d, 0x8c, 0xb0), (0xdc, 0xdc, 0xe4)))
+    check('B3 ... all six of its grounds, moved together by that rule', {k: rgb('Polestar.Theme.Color("%s")' % k) for k in GROUNDS}, drawn)
+    r.run('''local spec = NS.Polestar.SkinSpec() told = select(2, Polestar.Theme.RegisterSkin("bonhomme-as-it-is", spec))
+        spec = NS.Polestar.SkinSpec() spec.tokens.danger = nil untold = select(2, Polestar.Theme.RegisterSkin("bonhomme-without-its-red", spec)) Polestar.Set("ui.skin", "bonhomme-without-its-red")''')
+    check('B3 ... and one colour is the reason, as Polestar says itself: the HUD\'s red on the lightest panel. With Polestar\'s own red it draws in the HUD\'s ink to the digit',
+          (str(r.ev('told')).startswith('danger on panelAlt reads 4.1:1, needs 4.5:1; the grounds were darkened'), r.ev('untold'), {k: rgb('Polestar.Theme.Color("%s")' % k) for k in GROUNDS}), (True, None, {k: v for k, v in ink.items()}))
+    r.run('Polestar.Set("ui.skin", "bonhomme")')
     check('B3 and has not marked the skin as failed', r.ev('Polestar.Theme.SkinInfo("bonhomme").failed'), None)
     said = []
     r.lua.eval('function(f) SAY = f end')(lambda m: said.append(str(m)))
@@ -417,5 +435,25 @@ else:
     check('B7 slim undo on the real Polestar: the width LP had (380) is back and the rest hold nothing of their own',
           (r.ev('Polestar.Get("ui.width")'), [k for k in SLIMV if k != 'ui.width' and r.ev('Polestar.GetStored("%s")' % k) is not None]), (380, []))
     check('B6 nothing in all of this left a fault on BonhommeHUD\'s side', r.ev('NS.Polestar.lastError == nil'), True)
+
+    # 24 Dec 2026: its own buttons and its flight timer in the shape of the rest (Windows.lua), through the real skin interface
+    r = Real(clone, shapes=True)
+    r.run('''NS.Polestar.RegisterLook() Polestar.Set("ui.skin", "bonhomme")
+        B, T = PolestarTargetButton, PolestarFlightTimer
+        function drawn(f) local n = 0 for _, t in ipairs(f.psBorder) do if t:IsShown() then n = n + 1 end end return n end''')
+    ours = lambda: (r.ev('NS.Windows.Radius(B) ~= nil'), r.ev('drawn(B)'), r.ev('B.Bg:IsShown()'), r.ev('drawn(T)'))          # noqa: E731
+    r.run('Polestar.Set("buttons.border", true)')
+    check('B8 the real Polestar hands over its buttons and its flight timer: their square lines and ground are gone, our shape is there', (ours(), r.ev('B.Icon.mask ~= nil'), r.ev('NS.Windows.Radius(T)')), ((True, 0, False, 0), True, 8))
+    r.run('T:Show()')
+    check('B8 ... and the line along the foot of the timer is cut', (r.ev('T.Progress.Track.mask ~= nil'), r.ev('T.Progress.Fill.mask ~= nil')), (True, True))
+    r.run('B:Show() B:GetScript("OnEnter")(B)')
+    check('B8 the mouse on a button: its border gets a colour that is not see-through, which is how ours knows', (r.ev('select(4, B.psBorder[1]:GetVertexColor())'), r.ev('drawn(B)')), (1, 0))
+    r.run('B:GetScript("OnLeave")(B)')
+    check('B8 ... and off it: see-through, so ink', r.ev('select(4, B.psBorder[1]:GetVertexColor()) < 1'), True)
+    r.run('Polestar.Set("ui.skin", "polestar")')
+    check('B8 its own look picked: all of its own is back', ours()[1:], (4, True, 4))
+    r.run('Polestar.Set("ui.skin", "bonhomme")')
+    check('B8 ours again: ours', ours()[1:], (0, False, 0))
+    check('B8 no fault, and the skin is not marked as failed', (r.ev('NS.Soft.lastError and NS.Soft.lastError.text'), r.ev('NS.Polestar.lastError and NS.Polestar.lastError.text'), r.ev('Polestar.Theme.SkinInfo("bonhomme").failed')), (None, None, None))
 
 finish()

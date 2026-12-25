@@ -87,6 +87,30 @@ check('2 ... also after ElvUI writes it again', (str(w.ev('I.cooldown.swipe[1]')
 w.run('I = icon({ isAuraBar = true })')
 check('2 a bar with a name and a time is no icon: left alone', [w.ev('#I.%s.cut' % k) for k in ('texture', 'border', 'dispelBorder')] + [w.ev('I.texture.points[1][4]')], [0, 0, 0, 1])
 
+print('== 2a. how many there are of it, and its time')
+# ElvUI's texts on an icon (Containers.lua:218, Cooldowns.lua:55): by the minimap the time hangs under the lower edge and the number stands in the lower right corner, so 15 charges
+# ran into the 6m under them (his screenshot of 1.36.0, 23 Dec)
+TEXTS = r"""
+do local E = ElvUI[1] TIME = { position = "BOTTOM", offsetX = 0, offsetY = -3 }
+  function E:CooldownData(cd) if cd and cd.known then return TIME, OWNTIME, cd end end
+  function E:Auras_UpdateText(container, button) local c = button.textFrame.count c.points = {} c:SetPoint(container.countPosition or "CENTER", container.countXOffset or 0, container.countYOffset or 0) end
+end
+function counted(container) local b = icon(container) b.cooldown.known = true b.textFrame = { count = CreateFrame("Frame"):CreateFontString() } ElvUI[1]:Auras_UpdateText(container, b) return b end
+"""
+w = s8(GAME + TEXTS); w.advance(3)
+at = lambda c: (w.run('I = counted(%s)' % c), w.ev('table.concat({ tostring(I.textFrame.count.points[1][1]), tostring(I.textFrame.count.points[1][2]), tostring(I.textFrame.count.points[1][3]) }, " ")'), w.ev('#I.textFrame.count.points'))[1:]          # noqa: E731
+TOP = '{ isTopAura = true, countPosition = "%s", countXOffset = 2, countYOffset = -4 }'
+check('2a the number goes to the corner above it, as on your own effects, as far from the edge as ElvUI has it', (at(TOP % 'BOTTOMRIGHT'), at(TOP % 'BOTTOMLEFT'), at(TOP % 'BOTTOM')), (('TOPRIGHT 2 4', 1), ('TOPLEFT 2 4', 1), ('TOP 2 4', 1)))
+check('2a one that you set elsewhere stays', (at(TOP % 'TOPLEFT'), at(TOP % 'CENTER')), (('TOPLEFT 2 -4', 1), ('CENTER 2 -4', 1)))
+w.run('TIME.position = "CENTER"')
+check('2a and where the time stands in the middle, there is room below', at(TOP % 'BOTTOMRIGHT'), ('BOTTOMRIGHT 2 -4', 1))
+w.run('OWNTIME = { position = "BOTTOMLEFT" }')
+check('2a an icon whose time has a place of its own: that one counts', at(TOP % 'BOTTOMRIGHT'), ('TOPRIGHT 2 4', 1))
+w.run('TIME.position = "BOTTOM" OWNTIME = nil')
+check('2a a bar with a name and a time is left alone', at('{ isAuraBar = true, countPosition = "BOTTOMRIGHT" }'), ('BOTTOMRIGHT 0 0', 1))
+w.slash('corners off')
+check("2a corners off: ElvUI's own", (at(TOP % 'BOTTOMRIGHT'), w.ev('NS.Round.lastError and NS.Round.lastError.text')), (('BOTTOMRIGHT 2 -4', 1), None))
+
 print("== 2b. the colour of a debuff's edge")
 # ElvUI's list, filled at a login by UpdateDispelColors from what is saved (API.lua:761, 1.60.1), the stock colours in ElvUI[4]
 COLOURS = r'''

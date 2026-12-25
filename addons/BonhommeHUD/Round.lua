@@ -81,6 +81,24 @@ if R.elvui then
 	end)
 end
 
+-- How many there are of it stands in a lower corner, its time by the minimap under the lower edge: 15 charges ran into the 6m below them on LP's screen. The
+-- number goes to the corner above, where our own effects have it, as far from the edge as ElvUI put it. Only where both are at the bottom
+local function Count(container, button)
+	local count = type(button.textFrame) == "table" and button.textFrame.count
+	if not count or container.isAuraBar or container.MasqueGroup or not R.On() then return end
+	local db, own = E:CooldownData(button.cooldown)
+	local time = type(own) == "table" and own.position or type(db) == "table" and db.position
+	local at, x, y = container.countPosition, container.countXOffset or 0, container.countYOffset or 0
+	if type(at) ~= "string" or type(time) ~= "string" or not at:find("BOTTOM") or not time:find("BOTTOM") then return end
+	count:ClearAllPoints()
+	count:SetPoint((at:gsub("BOTTOM", "TOP")), x, -y)
+end
+if R.elvui and type(E.Auras_UpdateText) == "function" and type(E.CooldownData) == "function" then
+	hooksecurefunc(E, "Auras_UpdateText", function(_, container, button)
+		local ok, err = pcall(Count, container, button)
+		if not ok then R.lastError = { where = "the number on an icon", text = tostring(err) } end
+	end)
+end
 
 -- A debuff's edge says its kind. ElvUI has red for one of no kind, and red is kept for low health; its other hues are near ours and not the same, so one
 -- poison was two greens on one screen. While the corners are on, ElvUI's icons get the colours of our own (Effects.lua), before any icon is made. Only

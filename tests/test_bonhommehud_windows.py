@@ -508,6 +508,96 @@ for name, setup in (('no Polestar', 'Polestar = nil PolestarGuideFrame = nil '),
     w = on(setup)
     check('8 %s: nothing done, no fault' % name, (w.ev('NS.Windows.notice'), ok(w)), (None, None))
 
+print("== 8b. the quest guide's own buttons and small windows, in the skin this addon offers it")
+# As Polestar makes them (0.5.1): a face is a ground, an icon two units inside it, a light under the mouse and a cooldown (QoL/Buttons.lua, buildFace), and its border four lines
+# that are coloured and shown at each paint (Theme.Border), see-through unless they say something: the mouse is on it, or the creature it targets is near (paintBorder). It hands
+# the face to the skin's hook after a paint, but not after the green of a creature that comes near (3572). A toast and the flight timer are windows without a name for a painter
+PIECES = GUIDE + r"""
+KIT = { bare = function(f) f.psSkin.bg:Hide() for _, t in ipairs(f.psBorder or {}) do t:Hide() end for _, t in pairs(KIT.store(f)) do t:Hide() end end }
+local stores = {}
+function KIT.store(f) stores[f] = stores[f] or {} return stores[f] end
+function KIT.fill(f) f.psSkin = f.psSkin or {} if not f.psSkin.bg then f.psSkin.bg = f:CreateTexture(nil, "BACKGROUND", nil, -7) end f.psSkin.bg:Show() return f.psSkin.bg end
+function KIT.hideBorder(f) for _, t in ipairs(f.psBorder or {}) do t:Hide() end end
+function Line4(f, r, g, b, a) if not f.psBorder then f.psBorder = {} for i = 1, 4 do f.psBorder[i] = f:CreateTexture(nil, "BORDER", nil, 7) end end for _, t in ipairs(f.psBorder) do t:SetVertexColor(r, g, b, a) t:Show() end end
+function Spec() SPEC = SPEC or NS.Polestar.SkinSpec() return SPEC end
+function Face(w, h, kind)
+  local b = NewObject("Button", "PolestarTargetButton", UIParent) b.w, b.h, b.psKind = w, h or w, kind or "target"
+  b.Bg = b:CreateTexture(nil, "BACKGROUND") b.Icon = b:CreateTexture(nil, "ARTWORK") b.Hl = b:CreateTexture(nil, "HIGHLIGHT") b.Cooldown = NewObject("Cooldown", nil, b) b.Cooldown.swipe = { "the game's" }
+  b.Near, b.Flash = b:CreateTexture(nil, "BACKGROUND", nil, 1), b:CreateTexture(nil, "BACKGROUND", nil, 2)
+  Paint(b) return b
+end
+function Edge4(b, hover) if hover then Line4(b, 0.2, 0.8, 0.9, 1) elseif b.near then Line4(b, 0.27, 0.88, 0.66, 1) else Line4(b, 0.89, 0.89, 0.96, 0.2) end end
+function Handed(b, hover) if Spec().hooks and SPEC.hooks.actionButton then SPEC.hooks.actionButton(b, b.psKind, { ground = b.Bg, icon = b.Icon, highlight = b.Hl, cooldown = b.Cooldown, wash = b.Near, flash = b.Flash }, hover or false) end end
+function Paint(b) if backing == "none" then b.Bg:Hide() else b.Bg:Show() b.Bg:SetVertexColor(8 / 255, 9 / 255, 26 / 255, 0.97) end Edge4(b) Handed(b) end
+function Hover(b, on) Edge4(b, on) Handed(b, on) end
+opacity = 0
+function Base(f) f.bases = (f.bases or 0) + 1 if f.psBare then KIT.fill(f) return KIT.bare(f) end KIT.fill(f):SetVertexColor(8 / 255, 9 / 255, 26 / 255, opacity) Line4(f, 0.89, 0.89, 0.96, 0.08) end
+function Toast(w, h) local f = NewObject("Frame", "PolestarFlightTimer", UIParent) f.w, f.h, f.shown = w, h, false PaintToast(f) return f end
+function PaintToast(f) if Spec().paint and SPEC.paint.toast then SPEC.paint.toast(f, Base, KIT) else Base(f) end end
+function Progress(f) local p = NewObject("Frame", nil, f) p.w, p.h = f.w - 2, 2 p.Track, p.Fill = p:CreateTexture(nil, "BACKGROUND"), p:CreateTexture(nil, "ARTWORK") f.Progress = p end
+function lines(f) local n = 0 for _, t in ipairs(f.psBorder) do if t.shown then n = n + 1 end end return n end
+function drawn(f, layer) local o = {} for _, t in ipairs(f.regions) do if t.kind == "Texture" and t.shown and t.layer == layer and t ~= f.Bg and t ~= f.Icon and t ~= f.Near and t ~= f.Flash and t.sub ~= -7 and not (t.layer == "BORDER" and t.sub == 7) then o[#o + 1] = t end end return o end
+"""
+edge = lambda f, layer='ARTWORK': (w.ev('#drawn(%s, %r)' % (f, layer)), w.ev('(function() local t = drawn(%s, %r)[1] return t and ("%%.2f %%.2f %%.2f %%.2f"):format(t.color[1], t.color[2], t.color[3], t.alpha) end)()' % (f, layer)))          # noqa: E731
+INKED, GREEN, HOVER = (8, '0.03 0.04 0.10 1.00'), (8, '0.27 0.88 0.66 1.00'), (8, '0.20 0.80 0.90 1.00')
+w = on(PIECES, ''); w.run('B = Face(38)')
+check('8b the button of the creature to kill (square, a line of one pixel on his screenshots of 1.36.0): the corners of an icon, an ink edge of two pixels, its square ground and line gone',
+      (edge('B'), w.ev('B.Bg.shown'), w.ev('lines(B)'), round(w.ev('NS.Windows.Radius(B)'), 2), ok(w)), (INKED, False, 0, 7.33, None))
+check('8b ... a ground of the same colour and see-through in its place', w.ev('(function() local t = drawn(B, "BACKGROUND")[1] return ("%.3f %.2f"):format(t.color[1], t.alpha) end)()'), '0.031 0.97')
+check('8b ... its picture, its light and the green over it end with those corners', [w.ev('by(B.%s)' % k) for k in ('Icon', 'Hl', 'Near', 'Flash')], ['SideL SideR'] * 4)
+check('8b ... and the shade of its cooldown', str(w.ev('B.Cooldown.swipe[1]')).split('\\')[-1], 'Round.tga')
+w.run('Hover(B, true)')
+check('8b the mouse on it: the edge in the colour the guide gives it, no square line', (edge('B'), w.ev('lines(B)')), (HOVER, 0))
+w.run('Hover(B, false) B.near = true Edge4(B)')
+check('8b the creature is near: green, though the guide hands nothing over then', (edge('B'), w.ev('lines(B)')), (GREEN, 0))
+w.run('B.near = false Edge4(B) made = 0 for i = 1, 20 do Paint(B) Hover(B, true) Hover(B, false) end')
+check('8b painted again and again: ink, and no picture more', (edge('B'), w.ev('made')), (INKED, 0))
+w.run('backing = "none" Paint(B)')
+check('8b without a ground in the guide\'s settings: none of ours either', (w.ev('drawn(B, "BACKGROUND")[1].alpha'), w.ev('B.Bg.shown')), (0, False))
+w.run('Line4(B, 0, 0, 0, 0)')
+check('8b without a border there: no edge', (edge('B')[0], edge('B')[1].split()[-1]), (8, '0.00'))
+w.run('backing = nil Paint(B)')
+w.slash('corners off')
+check('8b corners off: as the guide draws it, and it stays so at its next paint', [(w.ev('B.Bg.shown'), w.ev('lines(B)'), edge('B')[0], w.ev('by(B.Icon)'), w.ev('B.Cooldown.swipe[1]') == w.ev('B.Cooldown.swipe[1]') and 'Round' not in str(w.ev('B.Cooldown.swipe[1]')), w.run(again)) for again in ('Paint(B) Hover(B, true) Hover(B, false)', '')], [(True, 4, 0, '', True, None)] * 2)
+w.slash('corners on')
+check('8b ... on again', (edge('B'), w.ev('lines(B)'), w.ev('by(B.Icon)')), (INKED, 0, 'SideL SideR'))
+w.run('SPEC.onLeave("bonhomme") B.Bg:Show() Edge4(B)')
+check('8b another skin is picked in the guide: nothing of ours is left on it, also after the corners are switched', (edge('B')[0], w.ev('lines(B)'), w.ev('by(B.Icon)'), w.slash('corners off'), w.slash('corners on'), edge('B')[0], w.ev('lines(B)')), (0, 4, '', None, None, 0, 4))
+w.run('Paint(B)')
+check('8b ... and this one again', (edge('B'), w.ev('lines(B)')), (INKED, 0))
+w.run('L = Face(180, 34, "targetRow")')
+check('8b a row of the guide\'s list: the same, its corners a fifth of its height', (edge('L'), round(w.ev('NS.Windows.Radius(L)'), 2), w.ev('by(L.Near)')), (INKED, 6.67, 'SideL SideR'))
+
+w = on(PIECES, ''); w.run('T = Toast(220, 34) Progress(T) T:Show()')
+check('8b the flight timer: the corners of a window and an ink edge, its square line gone; no ground, as you have it', (edge('T', 'BORDER'), w.ev('lines(T)'), w.ev('drawn(T, "BACKGROUND")[1].alpha'), round(w.ev('NS.Windows.Radius(T)'), 2), ok(w)), (INKED, 0, 0, 8, None))
+check('8b ... the line along its foot ends in the lower corners', (w.ev('by(T.Progress.Track)'), w.ev('by(T.Progress.Fill)'), w.ev('T.Progress.Fill.cut[1].w')), ('CutBL CutBR',) * 2 + (8,))
+w.run('opacity = 0.9 PaintToast(T)')
+check('8b ... with a ground: that is round too', (w.ev('drawn(T, "BACKGROUND")[1].alpha'), w.ev('T.psSkin.bg.shown'), w.ev('lines(T)')), (0.9, False, 0))
+w.run('T.psBare = true PaintToast(T)')
+check('8b ... made see-through altogether there: nothing', (edge('T', 'BORDER')[0], w.ev('#drawn(T, "BACKGROUND")'), w.ev('lines(T)')), (0, 0, 0))
+w.run('T.psBare = nil PaintToast(T)')
+w.slash('corners off')
+check('8b ... corners off: as the guide draws it', (edge('T', 'BORDER')[0], w.ev('lines(T)'), w.ev('T.psSkin.bg.shown'), w.ev('by(T.Progress.Fill)')), (0, 4, True, ''))
+w.run('PaintToast(T)')
+check('8b ... also at its next paint', (edge('T', 'BORDER')[0], w.ev('lines(T)')), (0, 4))
+w.slash('corners on')
+check('8b ... on again', (edge('T', 'BORDER'), w.ev('lines(T)')), (INKED, 0))
+w.run('SPEC.onLeave("bonhomme") Base(T)')
+check('8b another skin is picked: the timer is as that one draws it, the line along its foot too', (edge('T', 'BORDER')[0], w.ev('lines(T)'), w.ev('by(T.Progress.Fill)')), (0, 4, ''))
+w = on(PIECES, ''); w.run('Spec()')
+check('8b a button made another way, or none: no fault, and never an error to the guide, which would switch the skin off', (w.ev('(pcall(SPEC.hooks.actionButton, NewObject("Button"), "launcher", {}, false))'), w.ev('(pcall(SPEC.hooks.actionButton, NewObject("Button"), "item", nil, false))'), w.ev('(pcall(SPEC.hooks.actionButton, nil))'), ok(w)), (True, True, True, None))
+# the four lines are the one thing read past what Polestar promises
+REAL4 = ' local whole = Line4 function Line4(f, ...) f.psBorder = f.lines whole(f, ...) f.lines, f.psBorder = f.psBorder, nil %s end function lines(f) local n = 0 for _, t in ipairs(f.lines) do if t.shown then n = n + 1 end end return n end '
+for what, kept in (('no longer there', ''), ('one frame now, not four lines', 'f.psBorder = NewObject("Frame")'), ('there by name', 'f.psBorder = { top = f.lines[1] }'), ('empty', 'f.psBorder = {}')):
+    w = on(PIECES.replace('for _, t in ipairs(f.psBorder or {}) do t:Hide() end', '') + REAL4 % kept, ''); w.run('B = Face(38) T = Toast(220, 34) Progress(T) T:Show() Hover(B, true) Hover(B, false) PaintToast(T)')
+    check('8b a later Polestar whose lines are %s: the button and the timer as the guide draws them, whole' % what,
+          (edge('B')[0], w.ev('lines(B)'), w.ev('B.Bg.shown'), w.ev('by(B.Icon)'), edge('T', 'BORDER')[0], w.ev('lines(T)'), w.ev('T.psSkin.bg.shown'), w.ev('by(T.Progress.Fill)'), ok(w)), (0, 4, True, '', 0, 4, True, '', None))
+for what, how in (('switched off in the guide', 'Polestar.Theme = Polestar.Theme or {} function Polestar.Theme.WindowBorder() return false, 0 end'), ('never wanted on this one', 'bare = true')):
+    w = on(PIECES + ' opacity = 0.9 ' + how + ' ', ''); w.run('Line4 = function() end local f = NewObject("Frame", "PolestarFlightTimer", UIParent) f.w, f.h, f.psNoBorder = 220, 34, bare T = f PaintToast(f)')
+    check('8b a small window whose border is %s: its ground is round, and no edge' % what, (w.ev('drawn(T, "BACKGROUND")[1].alpha'), w.ev('T.psSkin.bg.shown'), edge('T', 'BORDER')[1].split()[-1], round(w.ev('NS.Windows.Radius(T)'), 2), ok(w)), (0.9, False, '0.00', 8, None))
+w = on('noMasks = true ' + PIECES, ''); w.run('B = Face(38) T = Toast(220, 34)')
+check('8b a client without masks: the guide\'s own look', (edge('B')[0], w.ev('lines(B)'), w.ev('B.Bg.shown'), edge('T', 'BORDER')[0], w.ev('lines(T)'), ok(w)), (0, 4, True, 0, 4, None))
+
 print("== 9. nothing of it is written to anyone's saved settings")
 SAVED = ('(function() local function d(t) if type(t) == "string" then return string.format("%q", t) elseif type(t) ~= "table" then return tostring(t) end local o = {} '
          'for k, v in pairs(t) do o[#o + 1] = "[" .. d(k) .. "]=" .. d(v) end table.sort(o) return "{" .. table.concat(o, ",") .. "}" end '

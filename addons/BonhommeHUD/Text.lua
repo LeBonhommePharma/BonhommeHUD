@@ -1,23 +1,32 @@
--- BonhommeHUD 1.33.1 (23 Dec 2026): Text.lua, scrolling combat text on yourself. /bhud text.
+-- BonhommeHUD 1.41.0 (25 Dec 2026): Text.lua, scrolling combat text on yourself. /bhud text.
 -- What happens to you, in the colour of its school. Heals have theirs too without ever looking like damage, and a hit flies from
 -- you toward whoever dealt it.
 --
 -- WHAT SHOWS, rising beside your character for two seconds:
---   left     what is done to you, unless it flies toward who dealt it: damage in the colour of its school, what you dodged, blocked, resisted or your shield took,
+--   left     what is done to you, unless it flies toward who dealt it: damage with its school's colour, what you dodged, blocked, resisted or your shield took,
 --            debuffs that land on you and fade
 --   right    what you gain: heals and shields, mana, buffs that land and fade, what you can strike back with, reputation and honor,
 --            the start and the end of a fight
 -- A critical hit or heal is larger. Low health has its own red edge of the screen (/bhud lowhp).
 --
--- THE COLOURS. Every number is made alike: the number, a thin black line, a smooth outline. On a hit the number is the school and the
--- outline a darker shade of it; on a heal the number is always the same mint and the outline is the school. So no heal reads as damage, a
--- shadow heal beside a shadow hit neither, in grey neither (both ways round were drawn on LP's own screenshots; a school-coloured number in a mint
--- outline still read as a hit of that school). Two schools at once: the number of a hit has one and its minus sign the other, the
--- outline of a heal has one and its plus sign the other. Small words (a buff by name, a dodge, mana) have the game's own thin outline.
+-- THE COLOURS. Every number is made alike: the number, a black line, a smooth outline. The school is the number while the number is free,
+-- and then the outline is a darker shade of it. Where the number says something else, the school is the outline, in its full colour:
+--   a swing of a weapon        white, physical as good as always: an orange outline
+--   an ability of a weapon     yellow in orange (a warrior's strike is a spell to the game: a physical one)
+--   any other hit              the school's colour in half of it, as since 1.33.1
+--   a heal                     always the same mint, whatever the school
+-- White and yellow since 1.41.0: against a warrior the swings and the strikes are both physical, and which is which is what one has to
+-- know. The outline keeps the school's colour, so physical stays orange. What hits you now reads as what you hit, which the game itself
+-- writes in white and yellow. (The other schools in a full outline too were drawn beside it: a nature hit then looked too much like a
+-- nature heal.) So no heal reads as damage, a shadow heal beside a shadow hit neither, in grey neither (both ways round were drawn on
+-- LP's own screenshots; a school-coloured number in a mint outline still read as a hit of that school). Two schools at once: the first
+-- is where the school is, and the sign before the number has the other. Small words (a buff by name, a dodge, mana) have the game's own
+-- thin outline. It is told by the kind of message and by its school, never by how large a number is.
 -- Until 1.33.1 heals had a ragged outline that jumped at times while they moved, and damage spells had none. A heal's edge was six more copies of the number on a frame of their own, each at its own fraction of a pixel. It came
 -- when the school came, on some heals after the number had started to move, with another font setting, which shifted the number; it was
 -- gone 0.3 s before the number was; and a critical one shrank in whole font sizes, seven texts at a time. Now the outline is a letter
--- shape of its own (fonts/, tools/text_fonts.py), at the same spot and there from the start; a school only changes its colour.
+-- shape of its own (fonts/, tools/text_fonts.py), at the same spot and there from the start; a school only changes its colour. Twice as
+-- thick since 1.41.0, as on the install page.
 --
 -- WHAT THE GAME GIVES (Blizzard_CombatText and UNIT_COMBAT, 1.60.1.71619). COMBAT_TEXT_UPDATE says what kind of thing happened, and
 -- C_CombatText.GetCurrentEventInfo its numbers and names, hidden from addons: they may be joined into a line and shown, but not
@@ -45,12 +54,14 @@ local T = { LINES = 36, EVENTS = { "PLAYER_ENTERING_WORLD", "ADDON_LOADED", "COM
 ns.Text = T
 
 local BLOW, HEAL, PLAIN, MANA, GONE = "FF9300", "45E0A8", "DCDCE4", "3380FF", "8E8E9E"
+local SWING, ABILITY = "FFFFFF", "FFFF00"          -- the number of a weapon's hit, in the game's own white and yellow; its school is on the outline
 local SPELL = PLAIN          -- a spell whose school did not come: it names none, so it wears no school's colour
 -- every school, by its bit in the game's mask; what comes first here is the number, what comes second its sign. The hues are the
 -- design system's (firetruck, aqua, violet, strawberry, tangerine); it has no yellow and its green is the heals', so holy has the
 -- game's own pale gold and nature a lime
 local SCHOOLS = { { 2, "FFE680", "holy" }, { 4, "F5232B", "fire" }, { 8, "8FD400", "nature" }, { 16, "00A2FF", "frost" }, { 32, "8B5CF6", "shadow" }, { 64, "FF2F92", "arcane" }, { 1, BLOW, "physical" } }
 local SMALL, USUAL, LARGE = 14, 18, 26          -- heights: names and reputation; numbers; critical ones
+local TALL, WITH = 1.8, 1.17          -- what our letters are asked for by their height (tools/text_fonts.py: TALL); how much higher than itself a number is with its outline
 local LIFE, FADE, RISE, DEPTH = 1.9, 1.3, 160, 60          -- seconds on the screen, when it starts to fade, how far it rises; how far under the middle a line may start
 local INNER, OUTER = 160, 410          -- the two columns of each side, from the middle of the screen: a long name ("Greater Blessing of Kings fades") or a critical heal with its words fits between them
 local START, FLOOR, SHORT = 45, -62, 40          -- a hit that flies: how far from the middle it starts, how low it may go (your own bar is under that), the shortest way worth flying
@@ -117,11 +128,13 @@ local function Standing(a, b)
 	return a .. (n > 0 and " +" or " ") .. n
 end
 
--- kind, colour, side, height, words
+-- kind, colour, side, height, words. close: it comes from somebody beside you, so no cast is looked for; swing: of a weapon, with edge,
+-- its outline until its school comes (a swing is physical, but for a few)
 local LEFT, RIGHT = -1, 1
 local SAY = {
-	DAMAGE = { "damage", BLOW, LEFT, USUAL, Less }, DAMAGE_CRIT = { "damage", BLOW, LEFT, LARGE, Less }, DAMAGE_SHIELD = { "damage", BLOW, LEFT, USUAL, Less }, SPLIT_DAMAGE = { "damage", BLOW, LEFT, USUAL, Less },
-	SPELL_DAMAGE = { "damage", SPELL, LEFT, USUAL, Less }, SPELL_DAMAGE_CRIT = { "damage", SPELL, LEFT, LARGE, Less }, DAMAGE_SHIELD_CRIT = { "damage", BLOW, LEFT, LARGE, Less },
+	DAMAGE = { "damage", SWING, LEFT, USUAL, Less, close = true, swing = true, edge = BLOW }, DAMAGE_CRIT = { "damage", SWING, LEFT, LARGE, Less, close = true, swing = true, edge = BLOW },
+	DAMAGE_SHIELD = { "damage", SPELL, LEFT, USUAL, Less, close = true }, DAMAGE_SHIELD_CRIT = { "damage", SPELL, LEFT, LARGE, Less, close = true }, SPLIT_DAMAGE = { "damage", SPELL, LEFT, USUAL, Less, close = true },
+	SPELL_DAMAGE = { "damage", SPELL, LEFT, USUAL, Less }, SPELL_DAMAGE_CRIT = { "damage", SPELL, LEFT, LARGE, Less },
 	HEAL = { "heals", HEAL, RIGHT, USUAL, Healed }, PERIODIC_HEAL = { "heals", HEAL, RIGHT, USUAL, Healed }, HEAL_CRIT = { "heals", HEAL, RIGHT, LARGE, Healed }, PERIODIC_HEAL_CRIT = { "heals", HEAL, RIGHT, LARGE, Healed },
 	HEAL_ABSORB = { "heals", HEAL, RIGHT, USUAL, HealedLess }, PERIODIC_HEAL_ABSORB = { "heals", HEAL, RIGHT, USUAL, HealedLess }, HEAL_CRIT_ABSORB = { "heals", HEAL, RIGHT, USUAL, HealedLess },          -- not larger: with its words it would reach into the second column
 	ABSORB_ADDED = { "heals", PLAIN, RIGHT, USUAL, function(_, b) return b ~= nil and Amount(b, "+", " shield") or nil end },
@@ -139,9 +152,11 @@ end
 -- taken in part: what still hurt and what did not. In full: the word alone
 for k, trailer in pairs({ ABSORB = "(%d absorbed)", BLOCK = "(%d blocked)", RESIST = "(%d resisted)" }) do
 	for _, spell in ipairs({ "", "SPELL_" }) do
-		local hurts = spell == "" and BLOW or SPELL
+		local swing = spell == "" or nil
+		local hurts, edge = swing and SWING or SPELL, swing and BLOW
 		SAY[spell .. k] = { "avoid", PLAIN, LEFT, SMALL, function() return _G["COMBAT_TEXT_" .. k] or k:sub(1, 1) .. k:sub(2):lower() end,
-			part = { "avoid", hurts, LEFT, USUAL, function(a, b, _, sign) return (a ~= nil and Amount(a, sign or "-", " ") or "") .. string.format(_G[k .. "_TRAILER"] or trailer, b) end, true }, rest = { "damage", hurts, LEFT, USUAL, Less } }
+			part = { "avoid", hurts, LEFT, USUAL, function(a, b, _, sign) return (a ~= nil and Amount(a, sign or "-", " ") or "") .. string.format(_G[k .. "_TRAILER"] or trailer, b) end, true, close = swing, swing = swing, edge = edge },
+			rest = { "damage", hurts, LEFT, USUAL, Less, close = swing, swing = swing, edge = edge } }
 	end
 end
 T.SAY = SAY
@@ -153,7 +168,7 @@ for k, row in pairs(SAY) do
 	if heal or row[1] == "damage" or row.part then
 		local crit = k:find("CRIT") ~= nil
 		if row.part then crit = nil end
-		ASK[k] = { heal = heal, crit = crit, swing = not heal and k:find("^SPELL_") == nil and k:find("^DAMAGE_SHIELD") == nil and k ~= "SPLIT_DAMAGE" }
+		ASK[k] = { heal = heal, crit = crit, swing = (row.part or row).swing == true }
 	end
 end
 
@@ -184,7 +199,7 @@ end
 -- our three files, when the client has them all: they are new to it until it is started again
 local function Ours(try)
 	if not WEST[call(GetLocale) or ""] then return false end
-	for _, p in ipairs(PARTS) do if call(try.SetFont, try, p[3], USUAL, "") ~= true then return false end end
+	for _, p in ipairs(PARTS) do if call(try.SetFont, try, p[3], USUAL * TALL, "") ~= true then return false end end
 	return true
 end
 -- the size of a line's texts, and whether they are ours or the one with the game's outline
@@ -195,7 +210,7 @@ local function Shape(t, high)
 	t.high = nil
 	for _, p in ipairs(PARTS) do
 		local s = t[p[1]]
-		if ours then s:SetFont(p[3], high, "") s:Show()
+		if ours then s:SetFont(p[3], high * TALL, "") s:Show()
 		elseif s == t.main then s:SetFont(T.font, high, "OUTLINE")
 		else s:Hide() end
 	end
@@ -244,6 +259,8 @@ local function Make()
 	T.holder = f          -- last: a half made one is not used, and is made anew at the next loading screen
 end
 
+-- how high a line of this height is with its outline. The small words have none of ours
+local function Tall(high) return high > SMALL and math.ceil(high * WITH) or high end
 -- where a line of this height may start now, on this side: at the middle's height, or a little under the last one. All lines rise at
 -- one speed, so two that start clear of each other stay clear
 local function Spot(side, high, now)
@@ -343,10 +360,10 @@ local function Clear(x, y, dx, dy, wide, high, now)
 	end
 	return true
 end
-local function Flight(row, high, now)
-	local ux, uy = Away(row[2] == BLOW, now)
+local function Flight(row, now)
+	local ux, uy = Away(row.close, now)
 	if not ux then return end
-	local wide = high * (row[6] and 10 or 3.6)
+	local wide, high = row[4] * (row[6] and 10 or 3.6), Tall(row[4])
 	local step = math.abs(ux) * (high + 2) + math.abs(uy) * (wide + 4)
 	for _, lane in ipairs({ 0, 1, -1 }) do
 		local x, y = ux * START - uy * step * lane, uy * START + ux * step * lane
@@ -355,7 +372,7 @@ local function Flight(row, high, now)
 		local room = INNER - 4 - wide / 2
 		if ux > 0.01 then far = math.min(far, (room - x) / ux) elseif ux < -0.01 then far = math.min(far, (room + x) / -ux) end
 		if uy < -0.01 then far = math.min(far, (y - high / 2 - FLOOR) / -uy) end
-		if math.abs(x) <= room and far >= SHORT and Clear(x, y, ux * far, uy * far, wide, high, now) then return x, y, ux * far, uy * far, wide end
+		if math.abs(x) <= room and far >= SHORT and Clear(x, y, ux * far, uy * far, wide, high, now) then return x, y, ux * far, uy * far, wide, high end
 	end
 end
 
@@ -373,44 +390,49 @@ local function Color(t, number, outline)
 	if outline then r, g, b = Hex(outline) else r, g, b = r / 2, g / 2, b / 2 end
 	call(t.edge.SetTextColor, t.edge, r, g, b)
 end
--- the school on a line that is up: the number of a hit, the outline of a heal. Of two, the sign has the second
+-- the school on a line that is up: on the outline where the number says what kind of hit or heal it is, else in the number. Of two, the
+-- sign has the second
 local function Dress(t, school)
 	local m = MASK[school]
 	if not m or not t.row then return end
-	local heal = t.row[1] == "heals"
+	local heal, swing = t.row[1] == "heals", t.row.swing
 	if not heal and t.row[1] ~= "damage" and not t.row[6] then return end          -- a word, like Absorb: it keeps its own colour
 	if heal and not t.ours then return end
-	Color(t, heal and t.row[2] or m[1], heal and m[1] or nil)
-	if m[2] then (heal and t.edge or t.main):SetText(t.row[5](t.a, t.b, t.c, "|cff" .. m[2] .. (heal and "+" or "-") .. "|r")) end
+	local sign = m[2]
+	if heal or swing then
+		Color(t, t.row[2], m[1])
+		if swing and not t.ours then sign = m[1] ~= BLOW and m[1] or nil end          -- without an outline of ours the school of a swing is on its sign
+	elseif m[1] == BLOW then Color(t, ABILITY, BLOW)          -- physical and nothing else: it comes last in SCHOOLS
+	else Color(t, m[1]) end
+	if sign then (heal and t.edge or t.main):SetText(t.row[5](t.a, t.b, t.c, "|cff" .. sign .. (heal and "+" or "-") .. "|r")) end
 end
 local School
 function School(t, school)
 	-- the plain number first: it may have another school's colours, and whatever goes wrong after this leaves it plain
 	call(Say, t, t.text)
-	call(Color, t, t.row[2])
+	call(Color, t, t.row[2], t.row.edge)
 	if school and not Guard("the school of a number", Dress, t, school) then School(t) end
 end
 
 local function Fill(t, row, a, b, c, text, now)
 	local side, high, color = row[3], row[4], row[2]
 	if color == MANA and not Secret(b) and b ~= "MANA" then color = PLAIN end
-	local x, y, dx, dy, wide, column = nil, nil, 0, RISE, nil, nil
+	local x, y, dx, dy, wide, column, tall = nil, nil, 0, RISE, nil, nil, nil
 	if side == LEFT and (row[1] == "damage" or row[6]) then
 		local ok
-		ok, x, y, dx, dy, wide = pcall(Flight, row, high, now)
+		ok, x, y, dx, dy, wide, tall = pcall(Flight, row, now)
 		if not ok then T.lastError = { where = "finding who dealt it", text = tostring(x) } x = nil end
 	end
 	local point = "CENTER"
 	if not x then
-		local tall = high + (high > SMALL and 3 or 0)          -- with its outline
+		tall = Tall(high)
 		column, x, y = Spot(side, tall, now)
 		if not column then return end
 		dx, dy, wide, point = 0, RISE, nil, side == LEFT and "RIGHT" or "LEFT"
-		high = tall
 	end
-	Shape(t, row[4])
+	Shape(t, high)
 	Say(t, text)
-	Color(t, color)
+	Color(t, color, row.edge)
 	if t.point ~= point then
 		t.point = nil
 		for _, p in ipairs(PARTS) do t[p[1]]:ClearAllPoints() t[p[1]]:SetPoint(point, t, "CENTER", 0, 0) end
@@ -420,13 +442,13 @@ local function Fill(t, row, a, b, c, text, now)
 	t:SetPoint("CENTER", T.holder, "CENTER", x, y)
 	t:SetAlpha(1)
 	t.up:SetOffset(dx, dy)
-	local big = row[4] == LARGE and 1.4 or 1
+	local big = high == LARGE and 1.4 or 1
 	t.pop:SetScaleFrom(big, big)
 	t:Show()
 	t.group:Play()
 	t.row, t.text, t.a, t.b, t.c, t.start = row, text, a, b, c, now
-	if column then column.start, column.y, column.high = now, y, high
-	else t.fly = { x, y, dx, dy, wide, high } T.count.flew = T.count.flew + 1 end
+	if column then column.start, column.y, column.high = now, y, tall
+	else t.fly = { x, y, dx, dy, wide, tall } T.count.flew = T.count.flew + 1 end
 	return true
 end
 -- one line, and its school when that is known already. Returns the line, or nil when there is no room or nothing to say
@@ -598,7 +620,7 @@ function T.Line()
 	local off = Off()
 	return "combat text on yourself: on, what hits you toward who most likely dealt it or else on the left, what you gain on the right" .. (#off > 0 and "; off: " .. table.concat(off, ", ") or "") .. " (/bhud text off)"
 end
-local SAMPLE = { { "DAMAGE", 48, nil, 1 }, { "SPELL_DAMAGE", 37, nil, 32 }, { "HEAL", "", 186, 2 }, { "SPELL_DAMAGE_CRIT", 96, nil, 4 }, { "HEAL", "", 74, 32 }, { "SPELL_DAMAGE", 52, nil, 16 }, { "HEAL_CRIT", "", 312, 8 },
+local SAMPLE = { { "DAMAGE", 48, nil, 1 }, { "SPELL_DAMAGE", 62, nil, 1 }, { "SPELL_DAMAGE_CRIT", 118, nil, 1 }, { "SPELL_DAMAGE", 37, nil, 32 }, { "HEAL", "", 186, 2 }, { "SPELL_DAMAGE_CRIT", 96, nil, 4 }, { "HEAL", "", 74, 32 }, { "SPELL_DAMAGE", 52, nil, 16 }, { "HEAL_CRIT", "", 312, 8 },
 	{ "SPELL_DAMAGE", 41, nil, 8 }, { "ABSORB_ADDED", "", 166 }, { "SPELL_DAMAGE", 63, nil, 64 }, { "SPELL_AURA_START", "Renew" }, { "SPELL_DAMAGE", 58, nil, 2 }, { "SPELL_AURA_START_HARMFUL", "Weakened Soul" }, { "ENERGIZE", 35, "MANA" },
 	{ "SPELL_DAMAGE", 88, nil, 20 }, { "HEAL", "", 95 }, { "DODGE" }, { "FACTION", "Undercity", 25 } }
 local function Sample()
@@ -633,7 +655,7 @@ function T.Command(arg, Out)
 	if arg == "on" then db.textOff, T.lastError = nil, nil T.Sync() Out(T.Line())
 	elseif arg == "off" then db.textOff = true T.Sync() Out(T.Line())
 	elseif arg == "test" then
-		if T.on then Out("combat text: every school, damage and heals, and some of the rest, for seven seconds") Sample() else Out(T.Line()) end
+		if T.on then Out("combat text: a swing in white, an ability in yellow, every school, heals, and some of the rest, for eight seconds") Sample() else Out(T.Line()) end
 	elseif arg == "" or arg == "status" then
 		Out(T.Line())
 		for _, k in ipairs(KINDS) do print("  " .. (On(k) and "on   " or "off  ") .. k .. ": " .. WHAT[k]) end

@@ -18,7 +18,7 @@
 -- rest on your own screen: it switches this file on and off in turns and says what a frame took with and without.
 
 local _, ns = ...
-local S = { EVENTS = { "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD" }, PILL = 24, PART = 0.2, MOST = 8, GAP = 1, INK = { 8 / 255, 9 / 255, 26 / 255 } }
+local S = { EVENTS = { "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD" }, PILL = 24, PART = 0.2, MOST = 8, INK = { 8 / 255, 9 / 255, 26 / 255 } }
 ns.Soft = S
 
 local ART = "Interface\\AddOns\\BonhommeHUD\\art\\"
@@ -249,12 +249,12 @@ local function FitIcon(p, off)
 		for t in pairs(p.cut) do Cut(p, t, nil) end
 		Border(p, false)
 		p.edge:Hide()
-		if p.shade and p.gap > 0 then p.shade:ClearAllPoints() p.shade:SetAllPoints(p.box) end
+		if p.shade then p.shade:ClearAllPoints() p.shade:SetAllPoints(p.box) end
 		return
 	end
 	local w, h = Size(p.box)
 	if not w then w, h = 36, 36 end
-	local e, g = Edge(p.owner), p.gap
+	local e, g = Edge(p.owner), p.gap and Number(call(p.gap)) or 0
 	p.edge:ClearAllPoints()
 	p.edge:SetPoint("TOPLEFT", p.box, "TOPLEFT", g, -g)
 	p.edge:SetPoint("BOTTOMRIGHT", p.box, "BOTTOMRIGHT", -g, g)
@@ -274,7 +274,7 @@ local function FitIcon(p, off)
 	Border(p, true)
 	if p.host and p.keep and p.host.Center then Cut(p, p.host.Center, p.under) end
 	for _, t in pairs(p.pictures()) do if type(t) == "table" and type(t.AddMaskTexture) == "function" then Cut(p, t, p.under) end end          -- pairs: a button can lack one of them
-	if p.shade and g > 0 then
+	if p.shade then
 		p.shade:ClearAllPoints()
 		p.shade:SetPoint("TOPLEFT", p.box, "TOPLEFT", g, -g)
 		p.shade:SetPoint("BOTTOMRIGHT", p.box, "BOTTOMRIGHT", -g, g)
@@ -301,7 +301,7 @@ local function Shade(p)
 		end
 	end
 end
--- owner: the frame the icon is on. box: how large it is. host: the frame with ElvUI's border. gap: how much of the box is left free round it
+-- owner: the frame the icon is on. box: how large it is. host: the frame with ElvUI's border. gap: says how much of the box is left free round it
 local function Icon(owner, box, host, pictures, shadesOf, gap, hide, game)
 	if type(owner) ~= "table" or type(owner.CreateMaskTexture) ~= "function" then return end
 	local p = pieces[owner]
@@ -310,7 +310,7 @@ local function Icon(owner, box, host, pictures, shadesOf, gap, hide, game)
 	local whole, hole, under = Mask(owner, "Round", "CLAMPTOBLACKADDITIVE"), Mask(owner, "Hole"), Mask(owner, "Round", "CLAMPTOBLACKADDITIVE")
 	whole:SetAllPoints(edge)
 	p = { what = "an icon", fit = FitIcon, box = box, host = host, keep = host ~= nil, owner = owner, edge = edge, hole = hole, under = { under }, ring = { whole, hole },
-		pictures = pictures, hide = hide, game = game, gap = gap or 0, shades = shadesOf, shade = gap and shadesOf and shadesOf() or nil }
+		pictures = pictures, hide = hide, game = game, gap = gap, shades = shadesOf, shade = gap and shadesOf and shadesOf() or nil }
 	Add(owner, p)
 	if shadesOf then Guard("the shade of an icon", Shade, p) end
 	return p
@@ -352,11 +352,27 @@ local function Panel(f)
 	Add(f, { what = "a panel", fit = FitPanel, box = f, out = f, host = f, owner = f, keep = true, pictures = function(add) add(f.Center) end })
 end
 
+-- the head of each window of the damage meter: one flat picture, where ElvUI has dressed it. The game's own look is a shape already
+local function Head(window)
+	local t = type(window) == "table" and window.IsSkinned and window.Header
+	if type(t) ~= "table" or pieces[t] or type(window.CreateMaskTexture) ~= "function" then return end
+	Add(t, { what = "the damage meter", fit = FitPanel, box = t, out = t, owner = window, pictures = function(add) add(t) end })
+end
+local function Meter()
+	local m = rawget(_G, "DamageMeter")
+	if type(m) == "table" and type(m.ForEachSessionWindow) == "function" then m:ForEachSessionWindow(function(w) Guard("the damage meter", Head, w) end) end
+end
+
 -- a coloured strip without a border of its own, and the line under it that would stick out of its corners
 function S.Strip(f, picture, rule, what)
 	if not Able() or pieces[f] or type(f.CreateMaskTexture) ~= "function" then return end
 	return Add(f, { what = what, fit = FitBar, box = f, out = f, owner = f, hide = { rule }, pictures = function(add) add(picture) end })
 end
+-- pictures on a frame that end with its corners, without an edge from here: a fifth of its lower side, or 8 units at the corners in open. One piece an owner
+function S.Sides(owner, box, what, pictures, open)
+	return pieces[owner] or Add(owner, { what = what, fit = FitBar, box = box, out = box, owner = owner, flat = not open, open = open, pictures = pictures })
+end
+function S.Set(p, on) p.gone, p.on = not on, on and S.On() or false Fit(p) end
 S.Icon, S.Guard, S.Edge, S.Tint, S.Size, S.Secret, S.Able = Icon, Guard, Edge, Tint, Size, Secret, Able          -- for Windows.lua
 
 ---- which ----
@@ -365,7 +381,15 @@ local function Button(b)
 	if not b.template or b.useMasque or b.template == "NoBackdrop" then return end          -- one that another addon shapes, or that has no border
 	Icon(b, b, b, function() return { b.icon, b.hover, b.pushed, b.checked, b.Flash, b.SpellHighlightTexture } end, function() return b.cooldown, b.chargeCooldown, b.lossOfControlCooldown end)
 end
+-- the button that takes you off a flight or a vehicle. ElvUI puts a frame of its own behind it, a unit wider, and leaves the game's three pictures on it
+local function Leave()
+	local b = rawget(_G, "MainMenuBarVehicleLeaveButton")
+	local back = type(b) == "table" and b.backdrop
+	if type(back) ~= "table" then return end
+	Icon(b, back, nil, function() return { call(b.GetNormalTexture, b), call(b.GetPushedTexture, b), b.hover } end, nil, nil, { back })
+end
 local function Buttons()
+	Guard("the button off a flight", Leave)
 	local AB = E().ActionBars
 	if type(AB) ~= "table" then return end
 	for b in pairs(type(AB.handledbuttons) == "table" and AB.handledbuttons or {}) do Guard("an action button", Button, b) end
@@ -384,6 +408,54 @@ local function Rect(f)
 	if Number(l) and Number(b) and Number(w) and Number(h) and w > 0.5 and h > 0.5 then return { l = l, b = b, r = l + w, t = b + h } end
 end
 local function Shown(f) local v = call(f.IsShown, f) return not Secret(v) and v == true end
+
+-- the map's tracking button (a magnifier). ElvUI has a place for it and the quest guide one for its star, and on LP's round map the one lay over a third of
+-- the other. The star stays, since it stands where it was dragged to; the magnifier goes aside by as much as they overlap and the width of an edge,
+-- and back when they don't. ElvUI's own point is read each time it writes one: nothing of it is saved
+local glass
+local function Pixels(f, k)
+	local r, s = Rect(f), Number(call(f.GetEffectiveScale, f))
+	if r and s then return { l = (r.l - (k or 0)) * s, r = (r.r - (k or 0)) * s, b = r.b * s, t = r.t * s }, s end
+end
+local function Seen(f) local v = call(f.IsVisible, f) return not Secret(v) and v == true end
+local function Aside()
+	local t, star, at, off = glass.t, glass.star, glass.at, 0
+	if not at or call(InCombatLockdown) == true and call(t.IsProtected, t) == true then return end
+	if S.On() and Seen(t) and Seen(star) then
+		local seen = type(t.Button) == "table" and t.Button.StateTexture          -- what is seen of it is larger than the frame ElvUI places
+		local a, s = Pixels(type(seen) == "table" and seen or t, glass.off)
+		local b = Pixels(star)
+		local gap = a and Edge(t) * s
+		if a and b and a.l < b.r + gap and b.l < a.r + gap and a.b < b.t and b.b < a.t then
+			off = (a.l + a.r < b.l + b.r and b.l - gap - a.r or b.r + gap - a.l) / s
+		end
+	end
+	if math.abs(off - glass.off) < 0.01 then return end
+	glass.off, glass.quiet = off, true
+	t:ClearAllPoints()
+	t:SetPoint(at[1], at[2], at[3], at[4] + off, at[5])
+	glass.quiet = nil
+end
+local function Placed()          -- where ElvUI has it now. By one point, or it is not ElvUI's
+	local p, rel, to, x, y = glass.t:GetPoint(1)
+	glass.at, glass.off = call(glass.t.GetNumPoints, glass.t) == 1 and p and Number(x) and Number(y) and { p, rel, to, x, y } or nil, 0
+end
+local function Magnifier()
+	local c, star = rawget(_G, "MinimapCluster"), rawget(_G, "PolestarMinimapButton")
+	local t = type(c) == "table" and (c.Tracking or c.TrackingFrame)
+	if type(t) ~= "table" or type(star) ~= "table" or type(t.GetPoint) ~= "function" or type(hooksecurefunc) ~= "function" then return end
+	if not glass then
+		glass = { t = t, star = star, off = 0 }
+		Placed()
+		local function again() Guard("the map's magnifier", Aside) end
+		hooksecurefunc(t, "SetPoint", function() if not glass.quiet then Guard("the map's magnifier", Placed) again() end end)
+		hooksecurefunc(t, "SetScale", again)
+		for _, k in ipairs({ "SetPoint", "SetSize" }) do hooksecurefunc(star, k, again) end
+		for _, f in ipairs({ t, star }) do for _, k in ipairs({ "OnShow", "OnHide" }) do f:HookScript(k, again) end end
+	end
+	Aside()
+end
+
 local function Unit(frame)
 	local parts = {}
 	local function part(bar, what)
@@ -432,7 +504,7 @@ local function Made(frame)
 	else frames[frame] = true S.Later(frame) end
 end
 
--- in a moment, once ElvUI is done with it: a unit frame, or true for the action bars
+-- in a moment, once ElvUI is done with it: a unit frame, Meter, or true for the action bars
 function S.Later(what)
 	dirty[what] = true
 	if waiting then return end
@@ -442,14 +514,52 @@ function S.Later(what)
 		local now = dirty
 		dirty = {}
 		if not Able() then return end
-		for f in pairs(now) do if f == true then Buttons() else Guard("a unit frame", Unit, f) end end
+		for f in pairs(now) do if f == true then Buttons() elseif f == Meter then Guard("the damage meter", Meter) else Guard("a unit frame", Unit, f) end end
 	end)
 end
 
 -- What Polestar lays over ElvUI's experience bar once a quest is ready to hand in (its QoL/QuestXP.lua): a pale box, and "+1 level" above the bar,
--- which on LP's screen is across the reputation bar, green on gold. The words go in the end of the bar they speak of, in white. The box stays as Polestar
--- draws it: it shows the quests that are ready to hand in, ElvUI's own green all of them. On the screen alone: nothing of Polestar's is switched off
+-- which on LP's screen is across the reputation bar, green on gold. The words go in the end of the bar they speak of, in white. The box keeps its colour, its
+-- start and its end: it shows the quests that are ready to hand in, ElvUI's own green all of them. But it lay two units inside the bar with square ends, a
+-- strip on a strip: it is as high as the bar and cut with its ends. On the screen alone: nothing of Polestar's is switched off
 local lent = {}          -- the frame -> what it looked like
+-- the box fills the bar crosswise; its place along the bar is Polestar's. at: where Polestar put it last
+local function Fill(t, f, bar)
+	local at, box = lent[t], pieces[t]
+	local w, h = Size(bar)
+	if not at or not at.x or not w then return end
+	local on = box and box.on and box.cut[t] ~= nil          -- without our ends it would stick out of the bar's
+	local x, y, long, high = at.x, at.y, at.w, at.h
+	if on and w >= h then
+		if x + long + 1 + y + 0.5 >= w - 0.01 then long = w - x end          -- it reaches the end: Polestar stops short of it by its margin and one unit more
+		y, high = 0, h
+	elseif on then
+		if y + high + 1 + x + 0.5 >= h - 0.01 then high = h - y end
+		x, long = 0, w
+	end
+	t:ClearAllPoints()
+	t:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", x, y)
+	t:SetWidth(long)
+	t:SetHeight(high)
+end
+local function Box(f, bar)
+	local t = f.Tint
+	if type(t.GetSize) ~= "function" or type(hooksecurefunc) ~= "function" or type(f.CreateMaskTexture) ~= "function" then return end
+	local at = lent[t]
+	local function Take()
+		local _, _, _, x, y = t:GetPoint(1)
+		local w, h = t:GetSize()
+		at.x, at.y, at.w, at.h = Number(x), Number(y) or 0, Number(w) or 0, Number(h) or 0
+	end
+	if not at then
+		at = {}
+		lent[t] = at
+		Take()
+		Add(t, { what = "Polestar's experience", fit = FitBar, box = bar, out = bar, owner = f, pictures = function(add) add(t) end })
+		hooksecurefunc(t, "SetSize", function() Guard("Polestar's experience", function() Take() Fill(t, f, bar) end) end)          -- the last thing it does each time it draws
+	end
+	Fill(t, f, bar)
+end
 local function Overlay()
 	local DB = E().DataBars
 	local bar = type(DB) == "table" and type(DB.StatusBars) == "table" and DB.StatusBars.Experience
@@ -457,6 +567,7 @@ local function Overlay()
 	for _, f in ipairs({ bar.holder:GetChildren() }) do
 		local words = f.LevelLabel
 		if type(f.Tint) == "table" and type(words) == "table" then
+			Guard("Polestar's experience", Box, f, bar)
 			local was = lent[f]
 			if not was then
 				was = { on = false, ink = { call(words.GetTextColor, words) } }
@@ -469,6 +580,29 @@ local function Overlay()
 				if on then words:SetPoint("RIGHT", bar, "RIGHT", -8, 0) words:SetTextColor(1, 1, 1)
 				else words:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, 2) if #was.ink >= 3 then words:SetTextColor(unpack(was.ink)) end end
 			end
+		end
+	end
+end
+-- the nineteen lines that part such a bar in twenty: ElvUI makes them two units shorter than the bar, so they ended a pixel inside it. From edge to edge, in ink
+local function Lines(bar)
+	if type(bar) ~= "table" or type(bar.bubbles) ~= "table" or not S.On() then return end
+	for _, t in ipairs(bar.bubbles) do
+		local at, rel, _, x, y = t:GetPoint(1)
+		if at == "RIGHT" or at == "TOP" then          -- ElvUI's own one anchor: across a level bar, or an upright one
+			local a, b = at == "RIGHT" and "TOPRIGHT" or "TOPLEFT", at == "RIGHT" and "BOTTOMRIGHT" or "TOPRIGHT"
+			t:ClearAllPoints()
+			t:SetPoint(a, rel, at == "RIGHT" and "TOPLEFT" or "BOTTOMLEFT", x, y)
+			t:SetPoint(b, rel, at == "RIGHT" and "BOTTOMLEFT" or "BOTTOMRIGHT", x, y)
+			t:SetColorTexture(unpack(S.INK))
+		end
+	end
+end
+local function AllLines()
+	local DB = E().DataBars
+	for _, bar in pairs(type(DB) == "table" and type(DB.StatusBars) == "table" and DB.StatusBars or {}) do
+		if S.On() then Guard("the lines of a bar", Lines, bar)
+		elseif type(bar) == "table" and type(bar.bubbles) == "table" and type(DB.UpdateBarBubbles) == "function" then          -- ElvUI's own again, by its own hand
+			Guard("the lines of a bar", function() for _, t in ipairs(bar.bubbles) do t:SetColorTexture(0, 0, 0) end DB:UpdateBarBubbles(bar) end)
 		end
 	end
 end
@@ -487,14 +621,22 @@ local function DataBars()
 		if type(bar) == "table" and type(bar.holder) == "table" then
 			Guard("an experience bar", Bar, bar, bar.holder, "an experience bar")
 			for _, k in ipairs({ "Rested", "Quest" }) do Guard("an experience bar", Inner, bar[k], "an experience bar") end          -- beside it in the holder, not in it
+			Guard("the lines of a bar", Lines, bar)
 		end
 	end
 end
 
--- the game's own rows of cooldowns. Its icons stand shoulder to shoulder: each gives a unit on every side. ElvUI's skin for these rows is off until
+-- the game's own rows of cooldowns. Two icons stand as far apart as Edit Mode says less four units (CooldownViewer.lua:2015, 1.60.1.71619), on LP's screen
+-- two units over each other: each gives what is missing to the width of two edges between them, and nothing where the space is wider. ElvUI's skin for these rows is off until
 -- a character switches it on, and where it is off the game lays a dark shadow over each icon and nine units past it: ours takes its place
 local SHADOW, DARK = "UI-HUD-CoolDownManager-IconOverlay", { r = 0, g = 0, b = 0, a = 0.7 }
-local function Cooldown(item)
+local function Air(item, viewer)
+	local space, more = Number(viewer.iconPadding), Number(call(viewer.GetAdditionalPaddingOffset, viewer))
+	local size = Number(viewer.iconScale)          -- the space is in units of the row, an icon's edge in its own
+	if not space or not more or not size or size <= 0 then return 0 end
+	return math.max(0, Edge(item) - (space + more) / (2 * size))
+end
+local function Cooldown(item, viewer)
 	local on = type(item.Icon) == "table" and item.Icon or nil
 	if not on then return end
 	if type(on.CreateMaskTexture) == "function" then return end          -- a bar with an icon: left as it is
@@ -503,7 +645,7 @@ local function Cooldown(item)
 		local atlas = call(r.GetAtlas, r)
 		if not Secret(atlas) and atlas == SHADOW and (Number(call(r.GetAlpha, r)) or 0) > 0 then hide[#hide + 1] = r end          -- 0: ElvUI took it away, and it stays away
 	end
-	Icon(item, on, nil, function() return { on, item.OutOfRange } end, function() return item.Cooldown end, S.GAP, hide,
+	Icon(item, on, nil, function() return { on, item.OutOfRange } end, function() return item.Cooldown end, function() return Air(item, viewer) end, hide,
 		function() return type(item.cooldownSwipeColor) == "table" and item.cooldownSwipeColor or DARK end)
 end
 local viewers = {}
@@ -511,10 +653,10 @@ local function Cooldowns()
 	for _, name in ipairs({ "EssentialCooldownViewer", "UtilityCooldownViewer", "BuffIconCooldownViewer" }) do
 		local v = rawget(_G, name)
 		if type(v) == "table" and type(v.itemFramePool) == "table" then
-			for item in v.itemFramePool:EnumerateActive() do Guard("a cooldown icon", Cooldown, item) end
+			for item in v.itemFramePool:EnumerateActive() do Guard("a cooldown icon", Cooldown, item, v) end
 			if not viewers[v] and type(v.OnAcquireItemFrame) == "function" and type(hooksecurefunc) == "function" then
 				viewers[v] = true
-				hooksecurefunc(v, "OnAcquireItemFrame", function(_, item) if Able() then Guard("a cooldown icon", Cooldown, item) end end)
+				hooksecurefunc(v, "OnAcquireItemFrame", function(_, item) if Able() then Guard("a cooldown icon", Cooldown, item, v) end end)
 			end
 		end
 	end
@@ -558,6 +700,8 @@ function S.Apply()
 		if p.shades then Guard("the shade of an icon", Shade, p) end
 	end
 	Guard("Polestar's experience", Overlay)
+	AllLines()
+	if glass then Guard("the map's magnifier", Aside) end
 	if on then for f in pairs(frames) do S.Later(f) end end
 end
 -- what there is by now; what comes later comes by the hooks
@@ -566,6 +710,8 @@ function S.Look()
 	Buttons()
 	DataBars()
 	Cooldowns()
+	Guard("the damage meter", Meter)
+	Guard("the map's magnifier", Magnifier)
 	local U = rawget(_G, "ElvUF")
 	for _, f in ipairs(type(U) == "table" and type(U.objects) == "table" and U.objects or {}) do Made(f) end
 end
@@ -610,6 +756,8 @@ local e = E()
 Hook("the action buttons", e.ActionBars, "StyleButton", function() S.Later(true) end)
 Hook("the unit frames", e.UnitFrames, "Update_AllFrames", function() for f in pairs(frames) do S.Later(f) end end)
 Hook("the experience bars", e.DataBars, "UpdateAll", function() if Able() then DataBars() end end)
+Hook("the damage meter", rawget(_G, "DamageMeter"), "SetupSessionWindow", function() S.Later(Meter) end)          -- a window you open later
+Hook("the lines of a bar", e.DataBars, "UpdateBarBubbles", function(_, bar) Guard("the lines of a bar", Lines, bar) end)
 do
 	local U = rawget(_G, "ElvUF")
 	if type(U) == "table" and type(U.RegisterInitCallback) == "function" then Guard("ElvUI's frames", U.RegisterInitCallback, U, function(f) if Able() then Made(f) end end) end

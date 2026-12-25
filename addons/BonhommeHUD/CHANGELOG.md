@@ -1,5 +1,33 @@
 # BonhommeHUD changelog
 
+## 1.41.0 (25 Dec 2026), white swings, yellow abilities, and a thicker edge
+
+The numbers on yourself (`/bhud text`). Against a warrior the swings and the strikes are both physical, and both were the same orange.
+
+- **A plain swing is a white number, an ability of a weapon a yellow one**, as the game writes the hits you deal. The edge has the school in its full colour: orange for physical, and red round a swing that burns. Hits a shield or a block took part of follow the same rule, and critical ones are larger, as before.
+- **Magic hits and heals keep their colours.** A magic hit is its school's colour in a darker edge; a heal is mint in the edge of its school.
+- A swing of two schools has the first on the edge and the second on its minus sign. Thorns, and what you take for somebody else, name no school until the game sends one; they were orange until then.
+- **The edge is twice as thick, on every number.** The digits stay as large and as far apart as they were; where two digits stand close, their edges lie over each other and never over a digit.
+- The edge can no longer stand off its number. The game makes a text as wide as the shape of its last letter, and the number, its black line and its edge each ended a little differently, so a number that hangs by its right side or its middle could stand a few pixels beside its own edge. All three now end at the same place. (Worked out from how the game sets letters on screenshots, not from a number seen to be off.)
+- Two lines of numbers keep apart by their height with the edge.
+- `/bhud text test` shows a swing beside an ability, large and small. With `/bhud text outline off` white and yellow stand on the game's own black outline, and a swing of another school has that school on its minus sign.
+- The new letters are there once the game has been closed and opened, not after a `/reload`.
+- Not seen in the running game yet. Not known: whether the game calls a hunter's Auto Shot and a wand's shots swings or abilities.
+
+## 1.40.0 (24 Dec 2026), nine repairs of its look
+
+What screenshots of 1.36.0 still showed square, touching or out of line. All of it is on the screen only: no saved setting is written, and class colours stay as they are.
+
+- Two cooldown icons stand four of the screen's pixels apart, whatever space the game leaves between them. It laid them over each other.
+- A row of cooldown icons that you hung beside your own bar in Edit Mode comes level with it, at every zoom. Its side and its distance are yours, and Edit Mode still finds and saves the place you gave it.
+- The number on a buff by the minimap goes to the corner above when its time stands under it: the one ran into the other.
+- The button that takes you off a flight, the head of ElvUI's damage meter, and Polestar's own buttons, list rows and flight timer have the corners and the edge of the rest. On Polestar's, the edge still takes the colour that says the mouse is there or the creature is near.
+- Polestar's pale box on the experience bar is as high as the bar and ends round with it, and the lines that part the experience and reputation bars run from edge to edge.
+- The magnifier on a round map stands beside Polestar's star, no longer over it.
+- `/bhud corners off` takes all of it back but the level row, which goes with `/bhud near off`.
+- Repaired: Edit Mode, opened in the same fight as a `/bhud around off`, found the bars in this addon's places. It finds them in yours.
+- Not seen in the running game yet.
+
 ## 1.39.0 (24 Dec 2026), your bars under your character from the first login
 
 - Somebody new, whose computer has no settings of this addon, has their health, mana, cast and swing bars under their character from the first login, with what is on them and their cooldown icons beside them. One chat line says what moved and that `/bhud around off` puts everything back.

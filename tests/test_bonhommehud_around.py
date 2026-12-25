@@ -77,6 +77,7 @@ function Native(name, w, h, points, shown)
   function f:IsVisible() return self.shown end
   function f:IsProtected() return false end
   f.GetRect = Rectangle
+  function f:HookScript(k, h) local old = self.scripts[k] self.scripts[k] = function(...) if old then old(...) end h(...) end end
   f.ClearAllPointsBase, f.SetPointBase, f.SetScaleBase = f.ClearAllPoints, f.SetPoint, f.SetScale
   f.ClearAllPoints = function(s) dirty = dirty + 1 s:ClearAllPointsBase() end
   f.SetPoint = function(s, ...) dirty = dirty + 1 s:SetPointBase(...) end
@@ -481,5 +482,99 @@ g = first('BonhommeHUDDB = { trimmed = true, around = true, aroundNews = true, a
 check('8 any later login in a fight too, and a /reload', state(g)[0] == g.before, True)
 g = first('BonhommeHUDDB = 5')
 check('8 settings that cannot be read are still those of somebody who had it: nothing moves', state(g)[0] == g.before, True)
+
+print('== 9. a row of cooldown icons that you hung on your own bar in Edit Mode')
+# as on LP's screen: its icons 45 pixels high beside bars of 39, and three units too high (his screenshots of 1.36.0, 23 Dec: 1530 to 1570 beside 1535 to 1574)
+HUNG = ' UtilityCooldownViewer.home = false UtilityCooldownViewer.points = { { %r, "PersonalResourceDisplayFrame", %r, %r, %r } } GAMES = At(UtilityCooldownViewer) '
+AT = 'function At(f) local p = f.points[1] return #f.points .. " " .. p[1] .. " " .. p[3] .. " " .. tostring(p[4]) .. " " .. tostring(p[5]) end '
+ROW = 'UtilityCooldownViewer'
+middle = lambda b: (b[1] + b[3]) / 2          # noqa: E731
+
+
+def hung(a, to, x, y, more=''):
+    g = stacked(2560, 1440, AT + HUNG % (a, to, x, y) + more)
+    g.slash('around on')
+    run(g, 2)
+    return g
+
+
+for a, to, x, y in (('TOPLEFT', 'TOPRIGHT', 4, 5), ('LEFT', 'RIGHT', 4, 3), ('BOTTOMLEFT', 'BOTTOMRIGHT', 4, -6), ('RIGHT', 'LEFT', -4, 3)):
+    g, off, side = hung(a, to, x, y), [], []
+    for zoom in (39, 20, 12, 8.5):
+        g.run('zoom = %r' % zoom)
+        run(g, 1.5)
+        r, o = box(g, ROW), box(g, OWN)
+        off.append(round(middle(r) - middle(o), 2))
+        side.append(round((r[0] - o[2] if x > 0 else r[2] - o[0]) / g.ev(OWN + '.scale'), 2))
+    check('9 hung by its %s, %g too high or low: level with your bar at every zoom, and as far from it as you put it' % (a, y), (off, side, g.ev('GAMES')), ([0] * 4, [x] * 4, '1 %s %s %s %s' % (a, to, x, y)))
+g = hung('TOPLEFT', 'TOPRIGHT', 4, 5)
+g.run('%s:ClearAllPoints() %s:SetPoint("LEFT", PersonalResourceDisplayFrame, "RIGHT", 6, 4)' % (ROW, ROW))
+check('9 the game places it anew: level in the same call', (round(middle(box(g, ROW)) - middle(box(g, OWN)), 2), round((box(g, ROW)[0] - box(g, OWN)[2]) / g.ev(OWN + '.scale'), 2)), (0, 6))
+down = round((middle(box(g, OWN)) - 10) / g.ev(ROW + '.scale'))
+g.run('%s:ClearAllPoints() %s:SetPoint("TOPLEFT", UIParent, "CENTER", 200, %d)' % (ROW, ROW, -down))
+check('9 ... on something else now, though beside your bar: there it stays', (g.ev('At(%s)' % ROW), box(g, OWN)[1] < middle(box(g, ROW)) < box(g, OWN)[3]), ('1 TOPLEFT CENTER 200 %d' % -down, True))
+g.run('%s:ClearAllPoints() %s:SetPoint("TOPLEFT", PersonalResourceDisplayFrame, "TOPRIGHT", 6, 4)' % (ROW, ROW))
+for what, f, h in (('a second line of icons', ROW, 60), ('one bar less', OWN, 20)):
+    g.run('%s.h = %d %s.scripts.OnSizeChanged(%s)' % (f, h, f, f))
+    check('9 %s: level again' % what, round(middle(box(g, ROW)) - middle(box(g, OWN)), 2), 0)
+g.run('%s.h = 34 %s:ClearAllPoints() %s:SetPoint("LEFT", PersonalResourceDisplayFrame, "RIGHT", 6, 4)' % (OWN, ROW, ROW))
+run(g, 2)
+g.run('writes = 0')
+run(g, 5)
+check('9 nothing is written while nothing changes', g.ev('writes'), 0)
+g.run('EditModeManagerFrame:EnterEditMode()')
+run(g, 1)
+check('9 while Edit Mode is open it stands where the game has it, so that a drag saves your place and not ours', g.ev('At(%s)' % ROW), '1 LEFT RIGHT 6 4')
+g.run('EditModeManagerFrame:ExitEditMode()')
+run(g, 1)
+check('9 ... and level again after it', round(middle(box(g, ROW)) - middle(box(g, OWN)), 2), 0)
+g.slash('near off')
+check('9 /bhud near off: where the game has it', g.ev('At(%s)' % ROW), '1 LEFT RIGHT 6 4')
+g.slash('near on')
+g.slash('around off')
+run(g, 1)
+check('9 /bhud around off: the same', g.ev('At(%s)' % ROW), '1 LEFT RIGHT 6 4')
+for what, a, to, x, y in (('over your bar', 'BOTTOMLEFT', 'TOPLEFT', 0, 6), ('under it', 'TOP', 'BOTTOM', 0, -70), ('past its corner', 'BOTTOMLEFT', 'TOPRIGHT', 4, 0)):
+    g = hung(a, to, x, y)
+    check('9 a row %s stays as you placed it' % what, g.ev('At(%s) == GAMES' % ROW), True)
+g = stacked(2560, 1440, AT + ' UtilityCooldownViewer.home = false UtilityCooldownViewer.points = { { "TOPLEFT", "UIParent", "CENTER", 200, -60 } } GAMES = At(UtilityCooldownViewer) ')
+g.slash('around on')
+run(g, 2)
+check('9 ... and one that hangs on something else', g.ev('At(%s) == GAMES' % ROW), True)
+g = stacked(2560, 1440, AT + HUNG % ('TOPLEFT', 'TOPRIGHT', 4, 5) + ' UtilityCooldownViewer.IsProtected = function() return true end combat = true ')
+g.slash('around on')
+run(g, 2)
+check('9 in a fight, where the game guards it: not touched', g.ev('At(%s) == GAMES' % ROW), True)
+g.run('combat = false')
+g.fire('PLAYER_REGEN_ENABLED')
+run(g, 2)
+check('9 ... and level after it', round(middle(box(g, ROW)) - middle(box(g, OWN)), 2), 0)
+check('9 no fault', g.ev('NS.Near.lastError and NS.Near.lastError.text'), None)
+
+print('== 10. what Edit Mode saves is your place, not ours')
+# The game writes down where a frame stands when you let go of it or push it a unit with an arrow key: its first anchor, times its scale (EditModeManager.lua:316, 1.60.1), and an arrow
+# key first lets go of what it hangs on and anchors it where it is seen (EditModeSystemTemplates.lua, BreakFrameSnap). So the moment Edit Mode opens, each row has to stand where it did
+SAVES = AT + r'''
+function Saved(f) local p, s = f.points[1], f.scale return ("%s %s %.2f %.2f"):format(p[1], p[3], p[4] * s, p[5] * s) end
+function Push(f, x, y) local l, t = Box(f) local s = f.scale f:ClearAllPoints() f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", (l + UIParent.w / 2) / s + x, -(t + UIParent.h / 2) / s + y) EditModeManagerFrame:OnSystemPositionChange(f) end
+'''
+ALL = lambda g: [g.ev('Saved(%s)' % r) for r in ROWS]          # noqa: E731
+for what, layout in (('the stock layout', ''), ('a row hung beside your own bar', HUNG % ('TOPLEFT', 'TOPRIGHT', 4, 5))):
+    g = first(NEW, SAVES + layout + ' PLACES = { Saved(EssentialCooldownViewer), Saved(UtilityCooldownViewer), Saved(BuffIconCooldownViewer) } ')
+    theirs = list(g.ev('PLACES').values())
+    there = ALL(g)
+    g.run('EditModeManagerFrame:EnterEditMode()')
+    check('10 somebody new, %s: the bars are on, and Edit Mode finds every row where the game has it' % what, (all(a != b for a, b in zip(there, theirs)), ALL(g)), (True, theirs))
+    run(g, 2)
+    check('10 ... and as long as it is open', ALL(g), theirs)
+    was = box(g, ROWS[0])
+    g.run('Push(EssentialCooldownViewer, 1, 0) EssentialCooldownViewer.home = false KEPT = Saved(EssentialCooldownViewer) EditModeManagerFrame:SaveLayouts() EditModeManagerFrame:ExitEditMode()')
+    run(g, 2)
+    check('10 ... the large row pushed one unit to the right and saved: one unit from where it was, and there it stays, the others back beside your bar',
+          ([round(a - b, 2) for a, b in zip(box(g, ROWS[0]), was)], g.ev('Saved(EssentialCooldownViewer) == KEPT'), ALL(g)[1] != theirs[1]), ([1, 0, 1, 0], True, True))
+    g.run('combat = true')
+    g.slash('around off')
+    g.run('EditModeManagerFrame:EnterEditMode()')
+    check('10 ... switched off in a fight and Edit Mode opened before it ends: the same', ALL(g)[1:], theirs[1:])
 
 finish()

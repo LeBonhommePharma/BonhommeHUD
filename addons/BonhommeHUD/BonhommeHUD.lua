@@ -1,4 +1,6 @@
--- BonhommeHUD 1.39.0 (24 Dec 2026): your health, mana, cast and swing bars under your character on any screen, with or without ElvUI
+-- BonhommeHUD 1.41.0 (25 Dec 2026): on yourself a swing is a white number and an ability of a weapon a yellow one, each in its school's colour, and every
+-- number has an outline twice as thick (Text.lua, fonts/).
+-- 1.40.0: nine repairs of its look (cooldown rows, the quest guide's buttons, the experience bar). 1.39.0: your health, mana, cast and swing bars under your character on any screen, with or without ElvUI
 -- (Around.lua, /bhud around on); on by itself for somebody new, never for who had this addon before.
 -- 1.37.2: a level the game holds back is red on ElvUI's target frame and tooltip too (Levels.lua); the icon for a missing
 -- buff shows on a fresh ElvUI (Missing.lua); nameplates show as far away as the game's own setting (Util.Own).
@@ -185,7 +187,7 @@ local MAC_PROFILE = "Bonhomme-Mac"
 local MAC_PVP_PROFILE = "Bonhomme-Mac-PvP"
 -- 1.21.0: Samsung ViewFinity S8 (LS32H80xU, 32" 3840x2160 @ 60Hz HDMI). Cloned from Bonhomme-Mac on first /bhud s8.
 local S8_PROFILE = "Bonhomme-S8"
-local VERSION = "1.39.0"
+local VERSION = "1.41.0"
 
 -- 1.6.0: falls back to the global functions instead of erroring at load if C_CVar is ever missing
 local CV = type(C_CVar) == "table" and C_CVar or {}
@@ -1476,14 +1478,15 @@ function S8.Hook()
 	if S8.hooked or type(hooksecurefunc) ~= "function" then return end
 	S8.hooked = true
 	local function again() S8.ApplyNative() if NS and NS.Around then NS.Around.Again() end end
-	-- 1.38.0: the 4K layout holds the frames, or your own bar stands under you on another screen (Around.lua)
-	local function held() return S8.On() and not (db and db.s8Hold) or NS ~= nil and NS.Around ~= nil and NS.Around.On() end
+	-- 1.38.0: the 4K layout holds the frames, or your own bar stands under you on another screen (Around.lua), also when you have
+	-- switched that off in a fight that is not over: the frames are there until it ends
+	local function held() return S8.On() and not (db and db.s8Hold) or NS ~= nil and NS.Around ~= nil and (NS.Around.On() or NS.Around.running == true) end
 	local em = rawget(_G, "EditModeManagerFrame")
 	for _, name in ipairs({ "UpdateLayoutInfo", "ExitEditMode" }) do
 		if type(em) == "table" and type(em[name]) == "function" then S8.Try("watch Edit Mode", hooksecurefunc, em, name, again) end
 	end
 	if type(em) == "table" and type(em.EnterEditMode) == "function" then
-		S8.Try("watch Edit Mode", hooksecurefunc, em, "EnterEditMode", function() if NS and NS.Under and held() then NS.Under.Start() if NS.Near and not S8.On() then NS.Near.Sync() end end end)
+		S8.Try("watch Edit Mode", hooksecurefunc, em, "EnterEditMode", function() if NS and NS.Under and held() then NS.Under.Start() if NS.Near then NS.Near.Sync() end end end)
 	end
 	if type(em) == "table" and type(em.OnSystemPositionChange) == "function" and type(em.SaveLayouts) == "function" and type(em.RevertAllChanges) == "function" then
 		S8.Try("watch Edit Mode", hooksecurefunc, em, "OnSystemPositionChange", function(_, f)

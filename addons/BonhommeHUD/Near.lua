@@ -144,9 +144,10 @@ end
 local kept = {}          -- frame -> on; points, w, h, scale: how the game has it
 local function Restores(f) return f.SetPointBase or f.SetPoint, f.ClearAllPointsBase or f.ClearAllPoints, f.SetScaleBase or f.SetScale end
 -- hang(f) puts it in our place, now and right after each time the game has put it in its own
-local function Keep(f, hang)
+local function Keep(f, hang, level)
 	local k = kept[f] or {}
 	kept[f] = k
+	k.hang, k.level = hang, level or nil
 	if k.on then hang(f) return end
 	k.on, k.points, k.w, k.h, k.scale = true, {}, Number(call(f.GetWidth, f)), Number(call(f.GetHeight, f)), Number(call(f.GetScale, f)) or 1
 	for i = 1, Number(call(f.GetNumPoints, f)) or 0 do k.points[i] = { f:GetPoint(i) } end
@@ -156,7 +157,7 @@ local function Keep(f, hang)
 		hooksecurefunc(f, "SetPoint", function(_, ...)
 			if not k.on then return end
 			k.points[#k.points + 1] = { ... }
-			N.Guard("following the game", function() if N.Spot() then hang(f) end end)
+			N.Guard("following the game", function() if N.Spot() then k.hang(f) end end)
 		end)
 	end
 	hang(f)
@@ -201,8 +202,50 @@ local function GameTall() local cb = GameBar() local k = cb and kept[cb] return 
 local ROWS = { "EssentialCooldownViewer", "UtilityCooldownViewer", "BuffIconCooldownViewer" }
 function N.Takes(f)
 	if not N.Spot() or call(Core().S8Active) == true or type(f) ~= "table" then return false end
-	for _, name in ipairs(ROWS) do if f == rawget(_G, name) then return kept[f] ~= nil and kept[f].on == true or call(f.IsInDefaultPosition, f) == true end end
+	for _, name in ipairs(ROWS) do if f == rawget(_G, name) then return kept[f] ~= nil and kept[f].on == true and not kept[f].level or call(f.IsInDefaultPosition, f) == true end end
 	return false
+end
+
+-- a row you hung beside your own bar in Edit Mode: that window's magnets hold it by an edge or a corner, so icons higher than the bar stand off its middle
+-- (three units too high on LP's screen, 23 Dec). It keeps its side and its distance and comes level with the bar, on the screen alone. One over the
+-- bar, under it, or past its corner is where you want it
+local function Span(f)
+	local l, b, w, h = call(f.GetRect, f)
+	local s = Number(call(f.GetEffectiveScale, f))
+	if Number(l) and Number(b) and Number(w) and Number(h) and s and s > 0 then return l * s, b * s, (l + w) * s, (b + h) * s, s end
+end
+local function Up(f, own)
+	local l, b, r, t, s = Span(f)
+	local L, B, R, T = Span(own)
+	if not s or not T then return 0 end
+	local x, y = (l + r) / 2, (b + t) / 2
+	local Y = (B + T) / 2
+	return (x < L or x > R) and (y > B and y < T or Y > b and Y < t) and (Y - y) / s or 0          -- the middle of one is beside the other
+end
+local function Level(f)
+	local own, k, set, clear = N.Spot(), kept[f], Restores(f)
+	if not own or Later(f) then return end
+	clear(f)
+	for _, p in ipairs(k.points) do set(f, unpack(p)) end
+	local up, now = Up(f, own), {}
+	if up == 0 or select(2, call(f.GetPoint, f, 1)) ~= own then return end
+	for i = 1, Number(call(f.GetNumPoints, f)) or 0 do now[i] = { f:GetPoint(i) } now[i][5] = (now[i][5] or 0) + up end
+	clear(f)
+	for _, p in ipairs(now) do set(f, unpack(p, 1, 5)) end
+end
+local function Hangs(f, own)
+	local k = kept[f]
+	local p = k and k.on and k.level and k.points[1]
+	if p then return p[2] == own or p[2] == FRAME end
+	return own ~= nil and select(2, call(f.GetPoint, f, 1)) == own
+end
+local sized = {}
+local function Follow(f)          -- another size of either: level again
+	if sized[f] or type(f.HookScript) ~= "function" then return end
+	sized[f] = true
+	call(f.HookScript, f, "OnSizeChanged", function()
+		for row, k in pairs(kept) do if k.on and k.level and (row == f or f == N.Own()) then N.Guard("levelling the cooldown icons", Level, row) end end
+	end)
 end
 local function Rows()
 	local first, room = rawget(_G, ROWS[1]), type(ns.Around) == "table" and Number(call(ns.Around.Side, 1)) or 0
@@ -212,8 +255,13 @@ local function Rows()
 	for i, name in ipairs(ROWS) do
 		local f = rawget(_G, name)
 		local ours = N.Takes(f) and not Editing()
-		if type(f) == "table" and type(f.SetPoint) == "function" and (ours or kept[f] and kept[f].on) and not Later(f) then
-			if ours then
+		local level = type(f) == "table" and not ours and not Editing() and N.Spot() ~= nil and Hangs(f, N.Spot())
+		if type(f) == "table" and type(f.SetPoint) == "function" and (ours or level or kept[f] and kept[f].on) and not Later(f) then
+			if kept[f] and kept[f].on and (kept[f].level or false) ~= level then Release(f) end
+			if level then
+				Keep(f, Level, true)
+				Follow(f) Follow(N.Spot())
+			elseif ours then
 				Keep(f, function()
 					local own, set, clear, size = N.Spot(), Restores(f)
 					local beside = type(own.HealthBarsContainer) == "table" and own.HealthBarsContainer or own          -- not the bar itself: Under.lua gives what hangs on that its size

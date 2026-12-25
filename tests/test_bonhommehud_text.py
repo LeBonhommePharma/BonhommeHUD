@@ -2,6 +2,7 @@
 
 The game hands an addon each hit, heal and effect on you with its numbers and names hidden: they may be joined into a line and
 shown, not looked at. The mock's hidden values break on anything else: a comparison, a sum, a look inside, a use as a key.
+1.41.0: a swing of a weapon is white, an ability of one yellow, each with its school on the outline, and every outline is twice as thick.
 A number and its school come in two messages, COMBAT_TEXT_UPDATE and UNIT_COMBAT; which of them is first is not known, so both ways
 are played. Nothing here has been seen in the running game. Exit 1 when a check fails."""
 import os
@@ -99,7 +100,8 @@ function UnitThreatSituation(a, b) asks = asks + 1 local p = plates[tonum((b or 
 function UnitIsUnit(a, b) local n = type(a) == "string" and a:match("^nameplate(%d+)target$") if n then local p = plates[tonum(n)] if away then return S(true) end return p ~= nil and p.foe == true end return isunit and isunit(a, b) end
 function UnitCanAttack(a, b) local n = type(a) == "string" and a:match("^nameplate(%d+)$") if n then return plates[tonum(n)] ~= nil and not plates[tonum(n)].friend end return attack and attack(a, b) end
 -- the lines on the screen now: text, colour, height, which side, x and y from the middle at this instant, when it came, the game's own
--- outline on it, the colour of ours (and of the sign on it, when that has another), whether its three texts are one text in one place
+-- outline on it, the colour of ours (and of the sign on it, when that has another), whether its three texts are one text in one place, how
+-- many texts, its way, and the height it asked its font for: our letters are asked for 1.8 times as high as they are, which leaves room for the outline
 function Lines()
   local out = {}
   local function bare(s) return (Reveal(s.text):gsub("|cff%x%x%x%x%x%x", ""):gsub("|r", "")) end
@@ -118,7 +120,7 @@ function Lines()
       if edge then one = one and line and line.color == "000000" and file(main) == "Number" and file(line) == "Line" and file(edge) == "Edge" else one = one and file(main) == "game" end
       local sign = edge and Reveal(edge.text):match("|cff(%x+)")
       local part = math.min(1, (clock - t.group.at) / mv.d)
-      out[#out + 1] = { Reveal(main.text), main.color, main.font[2], main.points[1][1], p[4] + mv.x * part, p[5] + mv.y * part, t.group.at, main.font[3], edge and (edge.color or "none") .. (sign and " " .. sign or "") or "", one, n, mv.x, mv.y }
+      out[#out + 1] = { Reveal(main.text), main.color, main.font[2] * (file(main) == "game" and 1 or 1 / 1.8), main.points[1][1], p[4] + mv.x * part, p[5] + mv.y * part, t.group.at, main.font[3], edge and (edge.color or "none") .. (sign and " " .. sign or "") or "", one, n, mv.x, mv.y, main.font[2] }
     end
   end
   table.sort(out, function(a, b) return a[7] < b[7] end)
@@ -149,19 +151,28 @@ EDGE = 8  # where Lines() has the colour of the outline
 half = lambda c: '%02X%02X%02X' % tuple(int(int(c[i:i + 2], 16) / 2 + .5) for i in (0, 2, 4))          # noqa: E731  a hit's outline: its own colour, half as bright
 
 
+WITH = 1.17  # how high a number is with its outline, in heights of the number (test_text_fonts.py measures it)
 PHYS, SPELL, HEAL, PLAIN, MANA, GONE = 'FF9300', 'DCDCE4', '45E0A8', 'DCDCE4', '3380FF', '8E8E9E'
+SWING, ABILITY = 'FFFFFF', 'FFFF00'  # a weapon's hit: the number says which, its outline has the school
+
+
+def school_of(x):
+    """the colour that says the school of a line: its outline's on a heal and on a weapon's hit, else its number's"""
+    return x[EDGE].split(' ')[0] if x[0][:1] == '+' or x[1] in (SWING, ABILITY) else x[1]
+
+
 print('== 1. every kind of news, its words, its colour and its side')
 w = on()
 check('1 it follows you', w.ev('followed'), 'player')
 for kind, a, want in [
-        ('DAMAGE', (48,), ('-48', PHYS, 'left')), ('DAMAGE_CRIT', (96,), ('-96', PHYS, 'left')), ('SPELL_DAMAGE', (31,), ('-31', SPELL, 'left')), ('SPELL_DAMAGE_CRIT', (62,), ('-62', SPELL, 'left')),
-        ('DAMAGE_SHIELD', (7,), ('-7', PHYS, 'left')), ('SPLIT_DAMAGE', (9,), ('-9', PHYS, 'left')),
+        ('DAMAGE', (48,), ('-48', SWING, 'left')), ('DAMAGE_CRIT', (96,), ('-96', SWING, 'left')), ('SPELL_DAMAGE', (31,), ('-31', SPELL, 'left')), ('SPELL_DAMAGE_CRIT', (62,), ('-62', SPELL, 'left')),
+        ('DAMAGE_SHIELD', (7,), ('-7', SPELL, 'left')), ('DAMAGE_SHIELD_CRIT', (14,), ('-14', SPELL, 'left')), ('SPLIT_DAMAGE', (9,), ('-9', SPELL, 'left')),
         ('HEAL', ('Entropic', 120), ('+120', HEAL, 'right')), ('HEAL_CRIT', ('Entropic', 180), ('+180', HEAL, 'right')), ('PERIODIC_HEAL', ('Entropic', 22), ('+22', HEAL, 'right')),
         ('PERIODIC_HEAL_CRIT', ('Entropic', 33), ('+33', HEAL, 'right')), ('HEAL_ABSORB', ('Entropic', 80, 12), ('+80 (12 absorbed)', HEAL, 'right')), ('HEAL_CRIT_ABSORB', ('Entropic', 90, 5), ('+90 (5 absorbed)', HEAL, 'right')),
         ('PERIODIC_HEAL_ABSORB', ('Entropic', 8, 2), ('+8 (2 absorbed)', HEAL, 'right')),
         ('ABSORB_ADDED', ('Entropic', 166), ('+166 shield', PLAIN, 'right')),
-        ('ABSORB', (30, 18), ('-30 (18 absorbed)', PHYS, 'left')), ('SPELL_ABSORB', (12, 40), ('-12 (40 absorbed)', SPELL, 'left')), ('ABSORB', (0, 48), ('(48 absorbed)', PHYS, 'left')), ('ABSORB', (), ('Absorb', PLAIN, 'left')),
-        ('BLOCK', (20, 15), ('-20 (15 blocked)', PHYS, 'left')), ('BLOCK', (), ('Block', PLAIN, 'left')), ('SPELL_RESIST', (20, 10), ('-20 (10 resisted)', SPELL, 'left')), ('RESIST', (), ('Resist', PLAIN, 'left')),
+        ('ABSORB', (30, 18), ('-30 (18 absorbed)', SWING, 'left')), ('SPELL_ABSORB', (12, 40), ('-12 (40 absorbed)', SPELL, 'left')), ('ABSORB', (0, 48), ('(48 absorbed)', SWING, 'left')), ('ABSORB', (), ('Absorb', PLAIN, 'left')),
+        ('BLOCK', (20, 15), ('-20 (15 blocked)', SWING, 'left')), ('BLOCK', (), ('Block', PLAIN, 'left')), ('SPELL_RESIST', (20, 10), ('-20 (10 resisted)', SPELL, 'left')), ('RESIST', (), ('Resist', PLAIN, 'left')),
         ('MISS', (), ('Miss', PLAIN, 'left')), ('DODGE', (), ('Dodge', PLAIN, 'left')), ('PARRY', (), ('Parry', PLAIN, 'left')), ('SPELL_IMMUNE', (), ('Immune', PLAIN, 'left')), ('SPELL_REFLECT', (), ('Reflect', PLAIN, 'left')), ('EVADE', (), ('Evade', PLAIN, 'left')),
         ('ENERGIZE', (35, 'MANA'), ('+35', MANA, 'right')), ('PERIODIC_ENERGIZE', (4, 'MANA'), ('+4', MANA, 'right')),
         ('SPELL_AURA_START', ('Renew',), ('Renew', HEAL, 'right')), ('SPELL_AURA_END', ('Renew',), ('Renew fades', GONE, 'right')),
@@ -205,7 +216,7 @@ bad = []
 def clear(got):
     for i, a in enumerate(got):
         for b in got[i + 1:]:
-            if a[4] == b[4] and a[0] and b[0] and abs(a[5] - b[5]) < 0.75 * min(a[2], b[2]):
+            if a[4] == b[4] and a[0] and b[0] and abs(a[5] - b[5]) < sum(x[2] * (WITH if x[7] == '' else 0.75) for x in (a, b)) / 2:          # ours with its outline
                 bad.append((a, b))
 
 
@@ -304,10 +315,10 @@ for first in ('number', 'school'):
     for gap in (0.0, 0.1):
         w = on()
         check('6 seven schools, seven colours, the %s first, %s' % (first, 'in one instant' if not gap else 'a tenth of a second between them'),
-              {n: both(w, 'SPELL_DAMAGE', (31,), 'WOUND', '', m, first, gap)[:2] for n, (m, _) in SCHOOL.items()}, {n: ('-31', c) for n, (_, c) in SCHOOL.items()})
+              {n: both(w, 'SPELL_DAMAGE', (31,), 'WOUND', '', m, first, gap)[:2] for n, (m, _) in SCHOOL.items()}, {n: ('-31', ABILITY if m == 1 else c) for n, (m, c) in SCHOOL.items()})
 check('6 a swing, a critical one, a tick, what a shield took part of', [both(w, k, a, 'WOUND', f, m)[:2] for k, a, f, m in (('DAMAGE', (9,), '', 1), ('SPELL_DAMAGE_CRIT', (62,), 'CRITICAL', 32), ('SPELL_ABSORB', (12, 40), 'ABSORB', 4), ('SPELL_ABSORB', (0, 48), 'ABSORB', 16))],
-      [('-9', 'FF9300'), ('-62', '8B5CF6'), ('-12 (40 absorbed)', 'F5232B'), ('(48 absorbed)', '00A2FF')])
-check('6 a warrior\'s strike is a spell to the game and a blow to you', both(w, 'SPELL_DAMAGE', (31,), 'WOUND', '', 1)[1], PHYS)
+      [('-9', SWING), ('-62', '8B5CF6'), ('-12 (40 absorbed)', 'F5232B'), ('(48 absorbed)', '00A2FF')])
+check('6 a warrior\'s strike is a spell to the game and an ability of a weapon to you: yellow, in the orange of a blow', both(w, 'SPELL_DAMAGE', (31,), 'WOUND', '', 1)[1:9:7], (ABILITY, PHYS))
 check('6 a word stays a word: Absorb, Resist', [both(w, k, (), 'WOUND', 'ABSORB', 32)[:2] for k in ('SPELL_ABSORB', 'RESIST')], [('Absorb', PLAIN), ('Resist', PLAIN)])
 masks = [both(w, 'SPELL_DAMAGE', (31,), 'WOUND', '', m)[:2] for m in range(1, 128)]
 bits = [(2, 'FFE680'), (4, 'F5232B'), (8, '8FD400'), (16, '00A2FF'), (32, '8B5CF6'), (64, 'FF2F92'), (1, 'FF9300')]
@@ -315,7 +326,7 @@ bits = [(2, 'FFE680'), (4, 'F5232B'), (8, '8FD400'), (16, '00A2FF'), (32, '8B5CF
 
 def want(m):
     has = [c for b, c in bits if m & b]
-    return ('|cff%s-|r31' % has[1] if len(has) > 1 else '-31', has[0])
+    return ('|cff%s-|r31' % has[1] if len(has) > 1 else '-31', has[0] if m != 1 else ABILITY)
 
 
 check('6 every mask there can be, 127 of them, two schools and more too: the number in one, its sign in the next, none on the plain colour', masks, [want(m) for m in range(1, 128)])
@@ -326,7 +337,7 @@ w.advance(3); w.ev('hit')('SPELL_DAMAGE', 31); w.run('fire("UNIT_COMBAT", "playe
 w.advance(3); w.ev('hit')('SPELL_DAMAGE', 31); w.run('fire("UNIT_COMBAT", "player", S("WOUND"), S(""), S(1), 32)')
 check('6 the school or the kind hidden after all: a plain number, no fault', (got, lines(w)[-1][:2], w.ev('NS.Text.lastError')), (('-31', PLAIN), ('-31', PLAIN), None))
 w.advance(3); w.ev('hit')('SPELL_DAMAGE', 31)
-check('6 the school never comes: a plain number that names none, a swing stays a blow', (lines(w)[-1][1], hit(w, 'DAMAGE', 5)[1]), (PLAIN, PHYS))
+check('6 the school never comes: a plain number that names none, a swing stays a blow', (lines(w)[-1][1:9:7], hit(w, 'DAMAGE', 5) and lines(w)[-1][1:9:7]), ((PLAIN, half(PLAIN)), (SWING, PHYS)))
 w.advance(3); w.ev('tell')('WOUND', '', 1, 32); w.advance(1); w.ev('hit')('SPELL_DAMAGE', 31)
 check('6 a school whose number never came is not kept for a later one', lines(w)[-1][1], PLAIN)
 w.advance(3); w.run('fire("UNIT_COMBAT", "vehicle", "WOUND", "", S(1), 32)'); w.ev('hit')('SPELL_DAMAGE', 31)
@@ -351,7 +362,7 @@ def storm(seed, order, late=0.0, words=False):
             name = rnd.choice(sorted(SCHOOL))
             m, colour = SCHOOL[name]
             heal, crit = rnd.random() < 0.35, rnd.random() < 0.25
-            kind = ('HEAL' if heal else 'DAMAGE' if name == 'physical' else 'SPELL_DAMAGE') + ('_CRIT' if crit else '')
+            kind = ('HEAL' if heal else 'DAMAGE' if name == 'physical' and rnd.random() < 0.6 else 'SPELL_DAMAGE') + ('_CRIT' if crit else '')          # two warriors: swings and strikes
             truth[('+%d' if heal else '-%d') % (100 + n)] = colour
             number = (lambda k=kind, h=heal, v=100 + n: w.ev('hit')(k, *(('x', v) if h else (v,))))
             school = (lambda h=heal, c=crit, m=m: w.ev('tell')('HEAL' if h else 'WOUND', 'CRITICAL' if c else '', 1, m))
@@ -380,7 +391,7 @@ def storm(seed, order, late=0.0, words=False):
         for x in lines(w):
             if x[0] in truth and x[0] not in seen:
                 seen.add(x[0])
-                got = x[EDGE] if x[0][0] == '+' else x[1]
+                got = school_of(x)
                 if got != truth[x[0]]:
                     if got in ('', PLAIN):
                         plain += 1
@@ -409,7 +420,7 @@ def stream(seed, lag, order='number', stray=0.0, n=90):
         name = rnd.choice(sorted(SCHOOL))
         m, colour = SCHOOL[name]
         heal, crit = rnd.random() < 0.3, rnd.random() < 0.2
-        kind = ('HEAL' if heal else 'DAMAGE' if name == 'physical' else 'SPELL_DAMAGE') + ('_CRIT' if crit else '')
+        kind = ('HEAL' if heal else 'DAMAGE' if name == 'physical' and rnd.random() < 0.6 else 'SPELL_DAMAGE') + ('_CRIT' if crit else '')
         truth[('+%d' if heal else '-%d') % (100 + i)] = colour
         one = (lambda k=kind, h=heal, v=100 + i: w.ev('hit')(k, *(('x', v) if h else (v,))))
         two = (lambda h=heal, c=crit, m=m: w.ev('tell')('HEAL' if h else 'WOUND', 'CRITICAL' if c else '', 1, m))
@@ -425,7 +436,7 @@ def stream(seed, lag, order='number', stray=0.0, n=90):
         if f % 15 == 0:
             for x in lines(w):
                 if x[0] in truth:
-                    got[x[0]] = x[EDGE] if x[0][0] == '+' else x[1]
+                    got[x[0]] = school_of(x)
     if w.ev('NS.Text.lastError'):
         return w.ev('NS.Text.lastError.text')
     return sum(c not in ('', PLAIN, truth[k]) for k, c in got.items()), sum(c in ('', PLAIN) for c in got.values()), len(got)
@@ -453,22 +464,64 @@ w.clear(); w.slash('text'); told = [x.strip() for x in map(str, w.ev('printed').
 check('6b /bhud text says what the game sent, so that one look tells why a number has no school', told,
       ['the game sent 4 messages with a school (mask 0: 1, 1: 1, 4: 1, 16: 1), 0 hidden; 2 joined, usually 0.10 s after the number; without the other half: 1 number, 1 school'])
 
-print('== 7. one outline on every number: the school on a heal, a darker shade of itself on a hit')
+print('== 7. one outline on every number: the school on a heal and on a weapon\'s hit, a darker shade of itself on any other')
 w = on()
 for first in ('number', 'school'):
     got = {n: both(w, 'HEAL', ('x', 186), 'HEAL', '', m, first) for n, (m, _) in SCHOOL.items()}
     check('7 a heal of every school, the %s first: the number stays mint, the outline is the school' % first, {n: (g[0], g[1], g[EDGE]) for n, g in got.items()}, {n: ('+186', HEAL, c) for n, (_, c) in SCHOOL.items()})
     got = {n: both(w, 'SPELL_DAMAGE', (31,), 'WOUND', '', m, first) for n, (m, _) in SCHOOL.items()}
-    check('7 a hit of every school, the %s first: the number is the school, the outline the same one darker' % first, {n: (g[0], g[1], g[EDGE]) for n, g in got.items()}, {n: ('-31', c, half(c)) for n, (_, c) in SCHOOL.items()})
+    check('7 a hit of every school, the %s first: the number is the school, the outline the same one darker; the physical one is an ability, yellow in full orange' % first,
+          {n: (g[0], g[1], g[EDGE]) for n, g in got.items()}, {n: ('-31', c, half(c)) if m != 1 else ('-31', ABILITY, PHYS) for n, (m, c) in SCHOOL.items()})
+    got = {n: both(w, 'DAMAGE', (31,), 'WOUND', '', m, first) for n, (m, _) in SCHOOL.items()}
+    check('7 a swing of every school, the %s first: always white, the outline is the school' % first, {n: (g[0], g[1], g[EDGE]) for n, g in got.items()}, {n: ('-31', SWING, c) for n, (_, c) in SCHOOL.items()})
 g = [both(w, 'HEAL', ('x', 74), 'HEAL', '', 32), both(w, 'SPELL_DAMAGE', (74,), 'WOUND', '', 32), both(w, 'HEAL_CRIT', ('x', 74), 'HEAL', 'CRITICAL', 32), both(w, 'DAMAGE_CRIT', (74,), 'WOUND', 'CRITICAL', 1)]
 check('7 a hit and a heal are made alike: number, black line and outline are one text, in one place, one size and one spacing, without the game\'s outline', [(x[9], x[10], x[7]) for x in g], [(True, 3, '')] * 4)
-check('7 before its school comes a number has its outline already, a darker shade of itself', [(hit(w, *k), lines(w)[-1][EDGE], lines(w)[-1][9])[1:] for k in (('HEAL', 'x', 50), ('SPELL_DAMAGE', 31), ('DAMAGE', 31), ('ABSORB_ADDED', 'x', 48))], [(half(HEAL), True), (half(PLAIN), True), (half(PHYS), True), (half(PLAIN), True)])
+check('7 before its school comes a number has its outline already, a darker shade of itself; a swing the orange of a blow', [(hit(w, *k), lines(w)[-1][EDGE], lines(w)[-1][9])[1:] for k in (('HEAL', 'x', 50), ('SPELL_DAMAGE', 31), ('DAMAGE', 31), ('ABSORB_ADDED', 'x', 48))], [(half(HEAL), True), (half(PLAIN), True), (PHYS, True), (half(PLAIN), True)])
 w.advance(3); w.ev('hit')('HEAL', 'x', 50); w.advance(0.2)
 was, fonts, texts = lines(w)[-1], w.ev('setFonts'), w.ev('setTexts'); w.ev('tell')('HEAL', '', 1, 2); now = lines(w)[-1]
 check('7 a school that comes while the heal is already moving changes the colour of its outline and nothing else: no other font, size, place or shape', (now[EDGE], now[:8] == was[:8], now[9:] == was[9:], w.ev('setFonts') - fonts), ('FFE680', True, True, 0))
 check('7 ticks, critical ones, what was absorbed of it', [(x[0], x[1], x[EDGE], x[9]) for x in (both(w, 'PERIODIC_HEAL', ('x', 22), 'HEAL', '', 2), both(w, 'HEAL_CRIT', ('x', 312), 'HEAL', 'CRITICAL', 8), both(w, 'HEAL_ABSORB', ('x', 80, 12), 'HEAL', '', 32))],
       [('+22', HEAL, 'FFE680', True), ('+312', HEAL, '8FD400', True), ('+80 (12 absorbed)', HEAL, '8B5CF6', True)])
 check('7 two schools on a heal: the outline has one and its plus sign the other', [(x[0], x[1], x[EDGE], x[9]) for x in (both(w, 'HEAL', ('x', 50), 'HEAL', '', 34), both(w, 'HEAL_ABSORB', ('x', 80, 12), 'HEAL', '', 34))], [('+50', HEAL, 'FFE680 8B5CF6', True), ('+80 (12 absorbed)', HEAL, 'FFE680 8B5CF6', True)])
+FIRE, FROST = 'F5232B', '00A2FF'
+# (kind, what it carries, mask) -> number, its colour, its outline (and the colour of the sign, when that has another)
+WEAPON = [(('DAMAGE', (48,), 1), ('-48', SWING, PHYS)), (('DAMAGE_CRIT', (96,), 1), ('-96', SWING, PHYS)), (('SPELL_DAMAGE', (48,), 1), ('-48', ABILITY, PHYS)), (('SPELL_DAMAGE_CRIT', (96,), 1), ('-96', ABILITY, PHYS)),
+          (('DAMAGE', (48,), 4), ('-48', SWING, FIRE)), (('SPELL_DAMAGE', (48,), 4), ('-48', FIRE, half(FIRE))),
+          (('DAMAGE', (48,), 5), ('|cffFF9300-|r48', SWING, FIRE)), (('SPELL_DAMAGE', (48,), 5), ('|cffFF9300-|r48', FIRE, half(FIRE))), (('DAMAGE', (48,), 20), ('|cff00A2FF-|r48', SWING, FIRE)),
+          (('ABSORB', (30, 18), 1), ('-30 (18 absorbed)', SWING, PHYS)), (('SPELL_ABSORB', (30, 18), 1), ('-30 (18 absorbed)', ABILITY, PHYS)), (('BLOCK', (20, 15), 1), ('-20 (15 blocked)', SWING, PHYS)), (('SPELL_BLOCK', (20, 15), 1), ('-20 (15 blocked)', ABILITY, PHYS)),
+          (('RESIST', (20, 10), 4), ('-20 (10 resisted)', SWING, FIRE)), (('SPELL_RESIST', (20, 10), 4), ('-20 (10 resisted)', FIRE, half(FIRE))), (('ABSORB', (0, 48), 5), ('(48 absorbed)', SWING, FIRE)),
+          (('DAMAGE_SHIELD', (7,), 1), ('-7', ABILITY, PHYS)), (('DAMAGE_SHIELD_CRIT', (14,), 1), ('-14', ABILITY, PHYS)), (('SPLIT_DAMAGE', (9,), 1), ('-9', ABILITY, PHYS)), (('DAMAGE_SHIELD', (7,), 8), ('-7', '8FD400', half('8FD400')))]
+GOT = {'ABSORB': 'ABSORB', 'BLOCK': 'BLOCK', 'RESIST': 'RESIST'}
+
+
+def weapon(w, k, a, m, first='number', gap=0.0):
+    flag = next((f for x, f in GOT.items() if k.endswith(x)), 'CRITICAL' if 'CRIT' in k else '')
+    return both(w, k, a, 'WOUND', flag, m, first, gap)
+
+
+w2 = on()
+for first in ('number', 'school'):
+    for gap in (0.0, 0.1, 0.4):
+        check('7 white swings, yellow abilities, their school on the outline; large ones, parts and two schools too; the %s first, %.1f s apart' % (first, gap),
+              [(k, (lambda x: (x[0], x[1], x[EDGE]))(weapon(w2, *k, first=first, gap=gap))) for k, _ in WEAPON], WEAPON)
+check('7 ... the sizes tell a critical one, as before, and nothing else does', sorted({(k.endswith('CRIT'), round(weapon(w2, k, (48,), 1)[2])) for k in ('DAMAGE', 'DAMAGE_CRIT', 'SPELL_DAMAGE', 'SPELL_DAMAGE_CRIT', 'DAMAGE_SHIELD', 'DAMAGE_SHIELD_CRIT', 'SPLIT_DAMAGE')}), [(False, 18), (True, 26)])
+w2.slash('text avoid off')
+check('7 ... with misses off, what is left of a hit is told the same way', [(k, weapon(w2, k, (30, 18), m)[:9:8] + (lines(w2)[-1][1],)) for k in ('ABSORB', 'SPELL_ABSORB') for m in (1, 4)],
+      [('ABSORB', ('-30', PHYS, SWING)), ('ABSORB', ('-30', FIRE, SWING)), ('SPELL_ABSORB', ('-30', PHYS, ABILITY)), ('SPELL_ABSORB', ('-30', half(FIRE), FIRE))])
+w2.slash('text avoid on')
+w2.advance(3); w2.ev('hit')('DAMAGE', 48); w2.ev('hit')('SPELL_DAMAGE', 31); w2.ev('tell')('WOUND', '', 1, 4); w2.ev('tell')('WOUND', '', 1, 1)
+check('7 a swing and a fire bolt in one instant, their schools the other way round: the swing is the physical one', sorted((x[0], x[1], x[EDGE]) for x in lines(w2)), [('-31', FIRE, half(FIRE)), ('-48', SWING, PHYS)])
+w2.advance(3); w2.ev('hit')('DAMAGE', 48); w2.advance(0.1); seen = [lines(w2)[-1][1:9:7]]; w2.ev('tell')('WOUND', '', 1, 4); seen.append(lines(w2)[-1][1:9:7])
+check('7 a school that comes late changes the outline of a swing and leaves its number white', seen, [(SWING, PHYS), (SWING, FIRE)])
+w2.run('grey = 0 for _, s in ipairs(strings) do local set = s.SetTextColor function s:SetTextColor(r, g, b) set(self, r, g, b) if self.color == "808080" then grey = grey + 1 end end end')
+for first in ('number', 'school'):
+    both(w2, 'DAMAGE', (48,), 'WOUND', '', 4, first, 0.1)
+check('7 ... and is never grey on the way, not for a moment', w2.ev('grey'), 0)
+w2.slash('text outline off')
+OFF = [(k, ('|cff%s-|r48' % FIRE if k[0] == 'DAMAGE' and k[2] in (4, 5, 20) else '|cff%s-|r20 (10 resisted)' % FIRE if k[0] == 'RESIST' else v[0], v[1])) for k, v in WEAPON]
+check('7 without our outline: white and yellow on the game\'s own black one, and the school of a swing that is not physical is on its sign', [(k, weapon(w2, *k)[:2]) for k, _ in WEAPON], OFF)
+check('7 ... an ability of two schools keeps its sign for the second, and all of it is the game\'s own letters', (weapon(w2, 'SPELL_DAMAGE', (48,), 20)[:2], lines(w2)[-1][7:11], w2.ev('NS.Text.lastError')), (('|cff00A2FF-|r48', FIRE), ('OUTLINE', '', True, 1), None))
+w2.slash('text outline on')
 x = both(w, 'SPELL_DAMAGE', (50,), 'WOUND', '', 20)
 check('7 two schools on a hit: its outline follows the number', (x[1], x[EDGE], x[9]), ('F5232B', half('F5232B'), True))
 check('7 a heal without a school: mint, and its outline a darker mint', both(w, 'HEAL', ('x', 50), 'HEAL', '', 0)[1:9:7], (HEAL, half(HEAL)))
@@ -478,11 +531,19 @@ w.advance(3); w.ev('hit')('HEAL', 'x', 20); w.ev('hit')('SPELL_DAMAGE', 30); w.e
 check('7 a heal and a hit in one instant keep their own', sorted((x[0], x[1], x[EDGE]) for x in lines(w)), [('+20', HEAL, '8FD400'), ('-30', 'F5232B', half('F5232B'))])
 check('7 small words (a buff by name, mana, a dodge) keep the game\'s thin black outline', [(hit(w, *k), lines(w)[-1][EDGE], lines(w)[-1][7], lines(w)[-1][9])[1:] for k in (('SPELL_AURA_START', 'Renew'), ('ENERGIZE', 30, 'MANA'), ('DODGE',))], [('', 'OUTLINE', True)] * 3)
 check('7 the line a heal used is clean for the next', [hit(w, 'SPELL_AURA_START', 'Renew') and lines(w)[-1][7:10] for _ in range(40)], [('OUTLINE', '', True)] * 40)
-w.advance(3)
-for i in range(3):
-    w.ev('hit')('HEAL', 'x', 100 + i); w.ev('tell')('HEAL', '', 1, 2)
-ys = sorted(x[5] for x in lines(w) if x[4] == lines(w)[0][4])
-check('7 numbers stand clear of each other with their outlines (22 apart or more)', all(b - a >= 22 for a, b in zip(ys, ys[1:])), True)
+gaps = {}
+for kind in ('HEAL', 'HEAL_CRIT'):
+    w.advance(3)
+    for i in range(3):
+        w.ev('hit')(kind, 'x', 100 + i); w.ev('tell')('HEAL', '', 1, 2)
+    ys = sorted(x[5] for x in lines(w) if x[4] == lines(w)[0][4])
+    gaps[kind] = len(ys) > 1 and min(b - a for a, b in zip(ys, ys[1:]))
+check('7 numbers stand clear of each other with their outlines, 1.17 times as high: 21 and more for the usual, 31 and more for critical ones, and a little air', (23 <= gaps['HEAL'] <= 25, 32 <= gaps['HEAL_CRIT'] <= 34), (True, True))
+asked = {}
+for kind in ('DAMAGE', 'DAMAGE_CRIT', 'DODGE'):
+    w.advance(3); w.ev('hit')(kind, *((5,) if kind != 'DODGE' else ())); x = lines(w)[-1]; asked[kind] = (round(x[2], 2), round(x[13], 2))
+check('7 our letters are asked for 1.8 times as high as they are to be, so the outline has room above and below; the game\'s own as they are', asked, {'DAMAGE': (18, 32.4), 'DAMAGE_CRIT': (26, 46.8), 'DODGE': (14, 14)})
+w.advance(3); w.ev('hit')('HEAL', 'x', 5)
 say, was = [], lines(w)[-1]
 w.ev('NS.Text.Command')('outline off', w.ev('function(s) said = s end')); say.append(str(w.ev('said')))
 got = [(hit(w, 'HEAL', 'x', 5), lines(w)[-1][7:11])[1], (hit(w, 'DAMAGE', 5), lines(w)[-1][7:11])[1]]
@@ -500,10 +561,15 @@ def lab(h):
     return 116 * t(y) - 16, 500 * (t(x) - t(y)), 200 * (t(y) - t(z)), y
 
 
+far = lambda a, b: sum((p - q) ** 2 for p, q in zip(lab(a)[:3], lab(b)[:3])) ** .5          # noqa: E731
 cols = [c for _, c in SCHOOL.values()] + [HEAL, PLAIN]
-apart = min((sum((p - q) ** 2 for p, q in zip(lab(a)[:3], lab(b)[:3])) ** .5, a, b) for i, a in enumerate(cols) for b in cols[i + 1:])
+apart = min((far(a, b), a, b) for i, a in enumerate(cols) for b in cols[i + 1:])
 check('7 no two of the nine colours are near each other (%.0f at the least, 5 is a shade)' % apart[0], apart[0] > 40, True)
-check('7 each reads on its black outline (contrast 4 to 1 or more)', [c for c in cols if (lab(c)[3] + .05) / .05 < 4], [])
+check('7 each reads on its black outline (contrast 4 to 1 or more)', [c for c in cols + [SWING, ABILITY] if (lab(c)[3] + .05) / .05 < 4], [])
+looks = [(SWING, PHYS), (ABILITY, PHYS), (PLAIN, half(PLAIN)), (HEAL, half(HEAL))] + [(c, half(c)) for m, c in SCHOOL.values() if m != 1] + [(HEAL, c) for _, c in SCHOOL.values()]
+near = [(a, b) for i, a in enumerate(looks) for b in looks[i + 1:] if max(far(a[0], b[0]), far(a[1], b[1])) < 40 and HEAL not in (a[0], b[0])]
+check('7 no two kinds of hit are near each other in the number and in the outline too: white is told from the plain grey, and yellow from holy, by their orange', near, [])
+check('7 white and yellow are far apart themselves, and no heal has either', (far(SWING, ABILITY) > 40, [b for b in looks[3:4] + looks[10:] if min(far(b[0], SWING), far(b[0], ABILITY)) < 40]), (True, []))
 check('7 in grey, a shadow heal\'s number is far brighter than a shadow hit\'s', lab(HEAL)[0] - lab('8B5CF6')[0] > 25, True)
 
 print('== 8. toward who is at you')
@@ -541,6 +607,16 @@ TWO = 'plates = { { -200, 100, lead = 3 }, { 150, 100, lead = 3 } } '
 check('8 surrounded, nothing to tell them apart: the nearest', (side(w, TWO), side(w, TWO, 'DAMAGE')), ('right', 'right'))
 check('8 surrounded: your target, when it is at you', (side(w, TWO + 'aim = 1 combat = true'), side(w, TWO + 'aim = 1 combat = true', 'DAMAGE')), ('left', 'left'))
 check('8 a spell: the one at you whose cast just ended, before your target; a swing: your target all the same', (side(w, TWO + 'aim = 2 combat = true', cast=(1,)), side(w, TWO + 'aim = 2 combat = true', 'DAMAGE', cast=(1,))), ('left', 'right'))
+def ways(kinds, **k):
+    return {x: side(w, TWO + 'aim = 2 combat = true', x, a, cast=(1,)) for x, a in kinds}
+
+
+CLOSE = [('DAMAGE', (31,)), ('DAMAGE_CRIT', (31,)), ('DAMAGE_SHIELD', (31,)), ('DAMAGE_SHIELD_CRIT', (31,)), ('SPLIT_DAMAGE', (31,)), ('ABSORB', (30, 18)), ('BLOCK', (30, 18)), ('RESIST', (30, 18))]
+FAR = [('SPELL_DAMAGE', (31,)), ('SPELL_DAMAGE_CRIT', (31,)), ('SPELL_ABSORB', (30, 18)), ('SPELL_BLOCK', (30, 18)), ('SPELL_RESIST', (30, 18))]
+check('8 two at you, one of them just finished a cast: every kind of swing, thorns and what you share still fly to your target, and every kind of spell or ability to the one who cast', (ways(CLOSE), ways(FAR)), ({k: 'right' for k, _ in CLOSE}, {k: 'left' for k, _ in FAR}))
+w.slash('text avoid off')
+check('8 ... what is left of a hit when misses are off too', (ways(CLOSE[5:]), ways(FAR[2:])), ({k: 'right' for k, _ in CLOSE[5:]}, {k: 'left' for k, _ in FAR[2:]}))
+w.slash('text avoid on')
 check('8 ... for the time a bolt flies, not longer', (side(w, TWO, cast=(1,), wait=1.4), side(w, TWO, cast=(1,), wait=1.6)), ('left', 'right'))
 check('8 your target is not at you, another is: the one at you', side(w, 'plates = { { -200, 100, lead = 1 }, { 150, 100, lead = 3 } } aim = 1 combat = true'), 'right')
 TANK = 'plates = { { -200, 100, lead = 1 }, { 150, 100, lead = 0 } } '
@@ -561,7 +637,7 @@ def boxes(got):
     out = []
     for x in got:
         said_ = re.sub(r'\|c.{8}|\|r', '', x[0])
-        wide, high = len(said_) * (0.47 if re.search('[a-z]', said_) else 0.62) * x[2], x[2]          # measured with ElvUI's Expressway: words 0.42 to 0.45 of the height a letter
+        wide, high = len(said_) * (0.47 if re.search('[a-z]', said_) else 0.62) * x[2], x[2] * (WITH if x[7] == '' else 1)          # with its outline, when it is ours; measured with ElvUI's Expressway: words 0.42 to 0.45 of the height a letter
         x0 = x[4] - {'CENTER': wide / 2, 'RIGHT': wide, 'LEFT': 0}[x[3]]
         out.append((x0, x[5] - high / 2, x0 + wide, x[5] + high / 2, x[0]))
     return out
@@ -618,11 +694,11 @@ check('8b a loading screen in a vehicle: still the vehicle\'s', w.ev('followed')
 w = on('badFont = "Fonts\\\\FRIZQT__.TTF" STANDARD_TEXT_FONT = "Fonts\\\\OTHER.TTF" ')
 w.run('NS.Swing.Media = function() return { font = badFont } end')
 w = on('badFont = "gone.ttf" local make0 = CreateFrame CreateFrame = function(...) if NS and NS.Swing and not NS.swapped then NS.swapped = true NS.Swing.Media = function() return { font = "gone.ttf" } end end return make0(...) end ')
-check('8b a font whose file is gone: the game\'s own font, not silence', (hit(w, 'DAMAGE', 5), w.ev('NS.Text.lastError')), (('-5', PHYS, 'left'), None))
+check('8b a font whose file is gone: the game\'s own font, not silence', (hit(w, 'DAMAGE', 5), w.ev('NS.Text.lastError')), (('-5', SWING, 'left'), None))
 w = on('breakMake = true local make0 = CreateFrame CreateFrame = function(k, n, ...) local f = make0(k, n, ...) if (select(1, ...)) == textFrame and textFrame and breakMake then f.SetSize = function() error("no") end end return f end ')
 check('8b the lines cannot be made: ours is off and the game\'s own text stays', (bool(w.ev('NS.Text.on')), w.ev('CombatText.shown')), (False, True))
 w.run('breakMake = false'); w.login(); w.advance(8)
-check('8b ... and at the next loading screen they are made', (hit(w, 'DAMAGE', 5), w.ev('CombatText.shown')), (('-5', PHYS, 'left'), False))
+check('8b ... and at the next loading screen they are made', (hit(w, 'DAMAGE', 5), w.ev('CombatText.shown')), (('-5', SWING, 'left'), False))
 w = on()
 for a in (('SPELL_AURA_END', 'Greater Blessing of Kings'), ('SPELL_AURA_END', 'Power Word: Fortitude'), ('HEAL_CRIT_ABSORB', 'x', 1234, 567), ('SPELL_AURA_END', 'Prayer of Shadow Protection'), ('SPELL_AURA_END', 'Inner Fire'), ('HEAL', 'x', 20), ('SPELL_AURA_END', 'Renew'), ('SPELL_AURA_END', 'Divine Spirit')):
     w.ev('hit')(*a)
@@ -640,7 +716,7 @@ w = s8(GAME + 'BonhommeHUDDB = BonhommeHUDDB or {} BonhommeHUDDB.textOff = true 
 w.advance(5)
 before = w.ev('#strings'); shown = w.ev('CombatText.shown'); w.ev('NS.Text.Command')('on', w.ev('function() end'))
 check('8b off at the login and on in a fight: the lines are there already, none is made then',
-      (shown, w.ev('NS.Text.holder ~= nil'), w.ev('#strings') - before, hit(w, 'DAMAGE', 5)), (True, True, 0, ('-5', PHYS, 'left')))
+      (shown, w.ev('NS.Text.holder ~= nil'), w.ev('#strings') - before, hit(w, 'DAMAGE', 5)), (True, True, 0, ('-5', SWING, 'left')))
 
 print('== 9. whatever fails, a plain number')
 for name, setup in (('no nameplate calls at all', 'C_NamePlate = nil UnitThreatSituation = nil UnitIsUnit = nil'), ('a nameplate call that errors', 'C_NamePlate.GetNamePlateForUnit = function() error("no") end plates = { { 0, 200, lead = 3 } }'),
@@ -684,10 +760,11 @@ w = on('BonhommeHUDDB = BonhommeHUDDB or {} BonhommeHUDDB.textLast = { "A", "B" 
 check('9 ... and a login without a fight does not wipe it', [w.ev('BonhommeHUDDB.textLast')[i] for i in (1, 2)], ['A', 'B'])
 w = on(); w.clear(); w.slash('text')
 check('9 ... nothing to tell of before the first', said(w, 'the login before'), False)
-w = on(); w.slash('text test'); seen = set()
-for _ in range(80):
-    w.advance(0.1); seen |= {(x[1], x[EDGE]) for x in lines(w)}
-check('9 /bhud text test shows every school as a hit and heals of three', ({(c, half(c)) for _, c in SCHOOL.values()} <= seen, seen >= {(HEAL, c) for c in ('FFE680', '8B5CF6', '8FD400')}, w.ev('NS.Text.lastError')), (True, True, None))
+w = on(); w.clear(); w.slash('text test'); seen, long = set(), 0
+for i in range(100):
+    w.advance(0.1); seen |= {(x[1], x[EDGE], x[2] > 20) for x in lines(w)}; long = i / 10 if lines(w) else long
+check('9 /bhud text test shows every school as a hit and heals of three', ({(c, half(c)) for m, c in SCHOOL.values() if m != 1} <= {x[:2] for x in seen}, {x[:2] for x in seen} >= {(HEAL, c) for c in ('FFE680', '8B5CF6', '8FD400')}, w.ev('NS.Text.lastError')), (True, True, None))
+check('9 ... a swing beside an ability of a weapon, and a critical one of those, for as long as it says', (seen >= {(SWING, PHYS, False), (ABILITY, PHYS, False), (ABILITY, PHYS, True)}, said(w, 'for eight seconds'), 7.5 <= long <= 8.5), (True, True, True))
 
 print('== 5. what it costs')
 w = on()

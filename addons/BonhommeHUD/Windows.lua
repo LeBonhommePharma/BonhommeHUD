@@ -89,7 +89,8 @@ end
 local function Bare(a) return nil, nil, nil, (Secret(a) or type(a) ~= "number" or a > 0) and 1 or 0 end          -- no border of its own: ink, where there is a ground
 local function Radius(p)
 	local r, w, h = W.RADIUS, Size(p.frame)
-	if w and not p.whole then r = math.min(r, w * W.PART, h * W.PART) end
+	if w and p.icon then r = math.min(w, h) * S.PART
+	elseif w and not p.whole then r = math.min(r, w * W.PART, h * W.PART) end
 	return math.max(ns.Round.Whole(p.frame, r), p.e)
 end
 local function Draw(p)
@@ -109,6 +110,8 @@ local function Fit(p)
 		p.free = {}
 	end
 	for _, t in ipairs(p.theirs) do Show(t, not on and not p.bare) end
+	if p.lent then p.quiet = true for t, shown in pairs(p.lent) do Show(t, shown and not on) end p.quiet = nil end
+	if p.shade then p.shade(on) end
 	for _, name in ipairs({ "iborder", "oborder" }) do local t = p.frame[name] if type(t) == "table" then t:SetAlpha(on and 0 or 1) end end          -- ElvUI's thick borders have two more
 end
 
@@ -123,9 +126,10 @@ end
 local function Build(p, layer, sub)
 	p.ground, p.line, p.free, p.on = {}, {}, {}, S.On()
 	for _ = 1, 3 do Picture(p, p.ground, layer, sub) end
-	for _ = 1, 4 do Picture(p, p.line, "BORDER", 0) end
+	local over, high = p.icon and "ARTWORK" or "BORDER", p.icon and 7 or 0          -- on a button the edge lies over its picture
+	for _ = 1, 4 do Picture(p, p.line, over, high) end
 	for _, c in ipairs(CORNERS) do
-		for _, t in ipairs({ Picture(p, p.ground, layer, sub, "Cut" .. c), Picture(p, p.line, "BORDER", 0, "Arc" .. c) }) do t:SetPoint(AT[c], p.frame, AT[c], 0, 0) end
+		for _, t in ipairs({ Picture(p, p.ground, layer, sub, "Cut" .. c), Picture(p, p.line, over, high, "Arc" .. c) }) do t:SetPoint(AT[c], p.frame, AT[c], 0, 0) end
 	end
 	local line = p.line
 	p.edge = { SetVertexColor = function(_, r, g, b) for _, t in ipairs(line) do t:SetVertexColor(r, g, b, p.fade) end end }          -- Soft's Tint knows one edge
@@ -340,11 +344,110 @@ local function Guide()
 	if p and type(hooksecurefunc) == "function" then hooksecurefunc(n.Rule, "SetVertexColor", function(self) if p.on then self:SetAlpha(0) end end) end          -- it is coloured again with each change of its look
 end
 
+-- Its own buttons (the creature to kill, a quest's item, the rows of its list) and its small windows (the flight timer, an alert) come from the skin this
+-- addon offers it: its Skin API hands a button over after each paint and lets a skin paint a small window (its docs/skins/reference.md: hooks.actionButton,
+-- paint.toast). LP's screenshots of 1.36.0 had them square with a line of one pixel. A button gets the corners of an icon, a window those of a window. One
+-- thing goes past what that page promises: the four lines of a border (frame.psBorder) are read, because their colour says that a creature is near.
+-- A Polestar that keeps them another way keeps its own look: no shape of ours is laid over lines that this file does not know
+local function Four(list) return type(list) == "table" and type(list[1]) == "table" and type(list[1].GetVertexColor) == "function" and type(list[4]) == "table" end
+-- a window without those lines: has it none because none is wanted (Theme.WindowBorder and psNoBorder, both promised)?
+local function None(f)
+	local theme = type(rawget(_G, "Polestar")) == "table" and Polestar.Theme
+	return f.psNoBorder == true or type(theme) == "table" and type(theme.WindowBorder) == "function" and not theme.WindowBorder()
+end
+
+-- a picture of the guide's that gives way to ours. It shows and hides it itself at each paint: that is kept, and it stays away while ours are there
+local function Lend(p, t, colours)
+	if p.lent[t] ~= nil then return end
+	p.lent[t] = Shown(t)
+	local function word(shown)
+		return function()
+			if p.quiet then return end
+			p.lent[t] = shown
+			if not p.on or p.bare or p.broken then return end
+			if shown then p.quiet = true t:Hide() p.quiet = nil end
+			if colours then Guard("a colour of the quest guide's", colours) end
+		end
+	end
+	hooksecurefunc(t, "Show", word(true))
+	hooksecurefunc(t, "Hide", word(false))
+	if colours then hooksecurefunc(t, "SetVertexColor", function() if p.on and not p.bare and not p.broken then Guard("a colour of the quest guide's", colours) end end) end
+end
+local function Lines(p, list)
+	if p.lines or not Four(list) then return end
+	p.lines = list
+	for i, t in ipairs(list) do Lend(p, t, i == 1 and function() Line(p, p.border()) end or nil) end
+end
+local function Piece(f, fill, lines, icon)
+	local p = { frame = f, icon = icon, theirs = {}, lent = {}, guide = true }
+	function p.color() local r, g, b, a = fill:GetVertexColor() return r, g, b, p.lent[fill] and a or 0 end
+	-- a border of its own that is see-through says nothing: ink. One that is not is the mouse, or a creature that is near; none is none
+	function p.border()
+		local t = p.lines and p.lines[1]
+		if not t or not p.lent[t] then return Bare(0) end
+		local r, g, b, a = t:GetVertexColor()
+		if Secret(a) or type(a) ~= "number" or a > 0 and a < 1 then return Bare(1) end
+		if a <= 0 then return Bare(0) end
+		return r, g, b, 1
+	end
+	Lend(p, fill, function() Ground(p, p.color()) end)
+	Lines(p, lines)
+	return p
+end
+local function Back(p)          -- this skin is in use again
+	if not p.away then return end
+	p.away, p.on = nil, S.On() or false
+	if p.side then S.Set(p.side, true) end
+	Fit(p)
+end
+local function May(f) return Open(f) and type(f.CreateMaskTexture) == "function" and S.Able() and type(hooksecurefunc) == "function" end
+
+local SWIPE, WHITE = ART .. "Round.tga", "Interface\\Buttons\\WHITE8X8"          -- the guide leaves a cooldown the game's own shade: a flat black, 0.64 (Cooldown.xml)
+function W.Button(b, _, parts)
+	if panels[b] then Back(panels[b]) return end
+	local fill = type(parts) == "table" and parts.ground
+	if type(fill) ~= "table" or not May(b) or not Four(b.psBorder) then return end
+	local p, cd = Piece(b, fill, b.psBorder, true), parts.cooldown
+	if type(cd) == "table" and type(cd.SetSwipeTexture) == "function" then p.shade = function(on) cd:SetSwipeTexture(on and SWIPE or WHITE, 0, 0, 0, 0.64) end end
+	Build(p, "BACKGROUND", -8)
+	p.side = S.Sides(b, b, "the quest guide's button", function(add) for _, k in ipairs({ "icon", "highlight", "wash", "flash", "bar" }) do if type(parts[k]) == "table" then add(parts[k]) end end end)
+end
+-- the line that runs along the foot of the flight timer ends in its lower corners. The timer gets it after its first paint
+local function Foot(p)
+	local line = p.frame.Progress
+	if p.side or type(line) ~= "table" or type(line.Track) ~= "table" or type(line.Fill) ~= "table" or type(line.CreateMaskTexture) ~= "function" then return end
+	p.side = S.Sides(line, p.frame, "the quest guide's flight timer", function(add) add(line.Track) add(line.Fill) end, { BL = true, BR = true })
+end
+function W.Toast(f, kit)
+	local p = panels[f]
+	if not p then
+		if f.psBare or not May(f) or type(kit) ~= "table" or type(kit.fill) ~= "function" or not Four(f.psBorder) and not None(f) then return end
+		p = Piece(f, kit.fill(f), f.psBorder)
+		Build(p, "BACKGROUND", -8)
+		f:HookScript("OnShow", function() Guard("the quest guide's flight timer", Foot, p) end)
+	end
+	Back(p)
+	Lines(p, f.psBorder)
+	local bare = f.psBare and true or false
+	if bare ~= (p.bare or false) then p.bare = bare Fit(p) end
+	Foot(p)
+end
+function W.Leave()          -- another skin was picked in the guide: all of it goes
+	for _, p in pairs(panels) do
+		if p.guide and not p.away then
+			p.away, p.on = true, false
+			if p.side then S.Set(p.side, false) end
+			Guard("a window", Fit, p)
+		end
+	end
+end
+function W.Radius(f) return panels[f] and panels[f].r end
+
 ---- on, off ----
 
 function W.Apply()
 	local on = S.On()
-	for _, p in pairs(panels) do p.on = on or false Guard("a window", Fit, p) end
+	for _, p in pairs(panels) do p.on = on and not p.away or false Guard("a window", Fit, p) end
 end
 local late
 function W.Look()

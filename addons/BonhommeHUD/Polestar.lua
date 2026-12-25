@@ -41,7 +41,7 @@ ns = ns or {}
 local Bridge = {}
 ns.Polestar = Bridge
 
-local VERSION = "1.39.0"
+local VERSION = "1.41.0"
 Bridge.VERSION = VERSION           -- 1.16.0: /bhud check compares every file's version with the .toc's
 local SKIN_ID = "bonhomme"                 -- never changes: Polestar saves the choice under this id
 local WANT_API, WANT_SKIN_API = 1, 2
@@ -131,6 +131,13 @@ function Bridge.SchemeSpec()
 		desc = "The Bonhomme HUD's ink, panels and text.", tokens = tokens, accent = Accent(), strict = true }
 end
 
+-- 24 Dec 2026: the guide's own buttons and small windows in the shape of the rest (Windows.lua). An error here would switch the skin off for the session, so none
+-- gets out; what the base look draws comes first and is the guide's own
+local function Hand(what, ...)
+	local w = ns.Windows
+	if type(w) == "table" and type(w[what]) == "function" then try("the shape of the guide's pieces", w[what], ...) end
+end
+
 function Bridge.SkinSpec(font)
 	local preset = {}
 	for k, v in pairs(PRESET) do preset[k] = v end
@@ -138,7 +145,10 @@ function Bridge.SkinSpec(font)
 		desc = "Polestar in the Bonhomme HUD's colours and typeface. /bhud polestar look takes the window background away.",
 		base = "polestar", scheme = SKIN_ID, font = font or "inter",
 		tokens = { accent = Accent(), success = MINT, warning = TANGERINE, danger = FAIL },
-		preset = preset }
+		preset = preset,
+		hooks = { actionButton = function(...) Hand("Button", ...) end },
+		paint = { toast = function(frame, base, kit) base(frame) Hand("Toast", frame, kit) end },
+		onLeave = function() Hand("Leave") end }
 end
 
 -- Offer the skin to Polestar, once a session. Returns true, or false and why.
