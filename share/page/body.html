@@ -8,7 +8,7 @@
 <main class="reel">
   <section class="open">
     <h1><span class="name-of">BonhommeHUD</span> <span class="take"><span>Look less.</span> <span>Live longer.</span></span></h1>
-    <p class="what">A free heads&#8209;up display for World of&nbsp;Warcraft:&nbsp;Forever.</p>
+    <p class="what">A free HUD for World of&nbsp;Warcraft:&nbsp;Forever. It does <a href="#more">eight things ElvUI doesn&#8217;t</a>.</p>
     <div class="install" id="install">
       <p id="phone" hidden>Open this page on the computer that has the game.</p>
       <section class="way" id="mac" aria-label="On a Mac">
@@ -23,21 +23,10 @@
     </div>
   </section>
 
-  <section class="ch" id="run" data-n="1"><div class="say">
-    <h2>Know who to run from.</h2>
-    <p class="yes">The level wears the colour of the fight. A red skull means run.</p>
-    <p class="no">ElvUI, out of the box, paints a level it can&#8217;t read the same grey as an easy kill.</p>
-    <div class="do js-only">
-      <p class="verdict"><span id="verdict"></span><span id="who"></span></p>
-      <div class="levels"><div class="ticks" id="ticks" aria-hidden="true"></div><input type="range" id="level" min="1" max="60" value="60" aria-label="Level of the player who walks up"></div>
-      <p id="greys"></p>
-    </div>
-    <p class="needs">You are level 18. Needs ElvUI.</p>
-  </div></section>
-
   <section class="ch" id="hits" data-n="2"><div class="say">
     <h2>Know what&#8217;s killing you.</h2>
     <p class="yes">Every hit wears the colour of its school. A heal is always mint.</p>
+    <p class="elv">ElvUI leaves this text to the game: off, and when it&#8217;s on, one purple for every spell.</p>
     <p class="no">The game keeps this text off. Turned on, it paints every spell the same purple.</p>
     <div class="do js-only schools" id="schools" role="group" aria-label="Take a hit"></div>
     <p class="needs">Works without ElvUI.</p>
@@ -46,6 +35,7 @@
   <section class="ch" id="drink" data-n="3"><div class="say">
     <h2>Know what to drink.</h2>
     <p class="yes">One key holds the strongest potion you carry.</p>
+    <p class="elv">On ElvUI&#8217;s bars too, a button holds one potion. When it runs out, the better ones stay in your bag.</p>
     <p class="no">A button holds one potion. When it runs out, the better ones stay in your bag.</p>
     <div class="do js-only">
       <button class="key" type="button" id="potion"><span class="icon" style="--k:var(--run)"><svg aria-hidden="true"><use href="#flask"/></svg></span><span><span id="potion-now"></span><small id="potion-next"></small></span></button>
@@ -57,11 +47,24 @@
   <section class="ch" id="bless" data-n="4"><div class="say">
     <h2>Know who to bless.</h2>
     <p class="yes">A faded icon marks the friend without your blessing. One key goes round the group.</p>
+    <p class="elv">ElvUI shows the blessings a friend has. Its setting for a missing one is not there in Forever.</p>
     <p class="no">The game shows the blessings a friend has, never the one that&#8217;s missing.</p>
     <div class="do js-only">
       <button class="key" type="button" id="blessing"><span class="icon" style="--k:var(--paladin)"><svg aria-hidden="true"><use id="bless-icon" href="#might"/></svg></span><span><span id="bless-now"></span><small id="bless-next"></small></span></button>
     </div>
     <p class="needs">For paladins, between fights, in the English game. The icon needs ElvUI. Tested, not yet seen in the game.</p>
+  </div></section>
+
+  <section class="ch" id="run" data-n="1"><div class="say">
+    <h2>Know when to run.</h2>
+    <p class="yes">Their level is one clue of six. Two stand on them, four right around you.</p>
+    <p class="elv">ElvUI starts yours at the bottom of the screen. A level it isn&#8217;t told is grey, like an easy kill.</p>
+    <p class="no">The game spreads yours from edge to edge. A skull alone says they are far above you.</p>
+    <div class="do js-only">
+      <div class="clues" id="clues" role="group" aria-label="Six clues. Press one to see where it stands"></div>
+      <div class="levels"><div class="ticks" id="ticks" aria-hidden="true"></div><input type="range" id="level" min="1" max="60" value="60" aria-label="Level of the player who walks up"></div>
+    </div>
+    <p class="needs">You are level 18. Their large level needs ElvUI.</p>
   </div></section>
 </main>
 
@@ -73,7 +76,7 @@
     <div class="at them" id="them">
       <div class="body"><svg><use href="#pill"/></svg><svg class="grass"><use href="#blades"/></svg></div>
       <div class="plate"><span class="name t" id="foe-name">Some Druid</span><span class="bar"><i></i></span>
-        <span class="lv game" style="--k:var(--run)"><svg><use href="#skull"/></svg></span>
+        <span class="lv game" id="lv-game" style="--k:var(--run)"><svg><use href="#skull"/></svg><span class="t"></span></span>
         <span class="lv big" id="lv-big"><svg><use href="#skull"/></svg><span class="t">??</span></span>
         <span class="lv elv" id="lv-elv"><span class="t">??</span></span></div>
     </div>
@@ -91,12 +94,31 @@
   </div>
   <p class="eyes js-only"><b id="far">@@NEAR@@</b><span>screen widths for your eyes to travel</span></p>
   <div class="foot">
-    <label class="sw"><input type="checkbox" role="switch" id="hud" checked aria-label="BonhommeHUD"><i></i><span class="state"><span class="yes">With BonhommeHUD</span><span class="no" id="without">The game alone</span><small><b id="far-too">@@NEAR@@</b> screen widths of eye travel</small></span></label>
+    <div class="sw js-only"><div class="seg" id="ui" role="radiogroup" aria-label="Whose screen"><label><input type="radio" name="ui" value="game"><span>The game</span></label><label><input type="radio" name="ui" value="elvui"><span>ElvUI</span></label><label><input type="radio" name="ui" value="bhud" checked><span>BonhommeHUD</span></label></div><small><b id="far-too">@@NEAR@@</b> screen widths of eye travel</small></div>
     <div class="row" id="you" role="radiogroup" aria-labelledby="you-label"><span class="lead js-only" id="you-label">You: <b id="you-name">Priest</b></span></div>
     <div class="row" id="foe" role="radiogroup" aria-labelledby="foe-label"><span class="lead js-only" id="foe-label">Them: <b id="them-name">Druid</b></span></div>
   </div>
 </div>
 </div>
+
+<section class="more" id="more" aria-labelledby="more-h">
+  <h2 id="more-h">Eight things ElvUI doesn&#8217;t do.</h2>
+  <p>Six of them work without it.</p>
+  <table>
+    <thead><tr><th scope="col">BonhommeHUD</th><th scope="col">ElvUI</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span class="g" aria-hidden="true"><span class="tiny"><i style="--f:var(--priest);--v:.71"></i><i style="--f:var(--mana);--v:.82"></i><i style="--f:var(--gold);--v:.6"></i></span></span><span class="w"><b>Bars that follow your feet</b> <span>Health, mana, cast and swing stay under your character as you zoom.</span></span></th><td>They stay where you drag them.</td></tr>
+      <tr><th scope="row"><span class="g" aria-hidden="true"><span class="num"><b style="--n:@@FROST@@">-96</b><b style="--n:@@MINT@@">+88</b></span></span><span class="w"><b>Hits in their own colour</b> <span>Frost is blue, shadow is violet, and a heal is always mint.</span></span></th><td>The game&#8217;s text, in the game&#8217;s colours.</td></tr>
+      <tr><th scope="row"><span class="g" aria-hidden="true"><span class="icon" style="--k:var(--run)"><svg><use href="#flask"/></svg></span></span><span class="w"><b>One key for the best you carry</b> <span>Potion, bandage, food. After each fight it picks the strongest you have left.</span></span></th><td>One button holds one item.</td></tr>
+      <tr><th scope="row"><span class="g" aria-hidden="true"><span class="icon" style="--k:var(--mint)"><svg><use href="#shield"/></svg></span></span><span class="w"><b>Shield whoever you point at</b> <span>For priests. It lands on your friend, and your enemy stays your target.</span></span></th><td>You write the macro yourself.</td></tr>
+      <tr><th scope="row"><span class="g" aria-hidden="true"><span class="icon" style="--k:var(--mana)"><svg><use href="#wisdom"/></svg></span></span><span class="w"><b>One key for every blessing</b> <span>For paladins. Each press blesses the next friend who has none from you.</span></span></th><td>Nothing like it.</td></tr>
+      <tr><th scope="row"><span class="g" aria-hidden="true"><span class="t coin">2s&#8201;30</span></span><span class="w"><b>What it usually costs</b> <span>On an item&#8217;s tooltip: today&#8217;s auction price beside the other days you looked.</span></span></th><td>No auction prices.</td></tr>
+      <tr><th scope="row"><span class="g" aria-hidden="true"><span class="icon faded" style="--k:var(--paladin)"><svg><use href="#might"/></svg></span></span><span class="w"><b>The buff a friend is missing</b> <span>For priests and paladins. A faded icon beside the friend, in a fight too. Needs ElvUI.</span></span></th><td>Only the buffs they have.</td></tr>
+      <tr><th scope="row"><span class="g" aria-hidden="true"><span class="lv" style="--k:var(--run)"><svg><use href="#skull"/></svg><span class="t">??</span></span></span><span class="w"><b>A level you can&#8217;t misread</b> <span>Large, in the colour of the fight, and red when the game won&#8217;t tell it. Needs ElvUI.</span></span></th><td>Grey when the game won&#8217;t tell it, like an easy kill.</td></tr>
+    </tbody>
+  </table>
+  <p class="small">Checked in the code of ElvUI 16.04, as it installs. The bars, the prices, the missing buff and the blessing key pass their tests, and still wait to be seen in the running game.</p>
+</section>
 
 <section class="slides" id="slides" aria-labelledby="slides-h">
   <div class="slides-top"><div><h2 id="slides-h">Show a friend.</h2><p>Eight drawings. Open one to save it.</p></div><button type="button" class="arrow js-only" id="prev" aria-label="Earlier slides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="arrow js-only" id="next" aria-label="More slides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>

@@ -21,6 +21,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 PAGE = HERE.parent / 'page.html'
 SCHOOLS = {'physical': '#FF9300', 'holy': '#FFE680', 'fire': '#F5232B', 'nature': '#8FD400', 'frost': '#00A2FF', 'shadow': '#8B5CF6', 'arcane': '#FF2F92'}      # Text.lua
+MINT = '#45E0A8'      # every heal
 GAME = {'gameSpell': ['#C94DD9', '#000000'], 'gameBlow': ['#FF1A1A', '#000000'], 'gameHeal': ['#1AFF1A', '#000000']}      # the game's own numbers
 BAR = 200      # the width of your own bar in the units of style.css
 AWAY = .79     # with the switch off, the game's icons and cast bar are drawn at this scale around the feet, to end above the page's own controls
@@ -58,7 +59,7 @@ def colours():
     """each school with half of itself as the edge, and a heal's edge from holy, as Text.lua does"""
     def half(c):
         return '#%02X%02X%02X' % tuple(int(c[i:i + 2], 16) // 2 for i in (1, 3, 5))
-    all_of_them = {**{k: [c, half(c)] for k, c in SCHOOLS.items()}, 'heal': ['#45E0A8', half(SCHOOLS['holy'])], **GAME}
+    all_of_them = {**{k: [c, half(c)] for k, c in SCHOOLS.items()}, 'heal': [MINT, half(SCHOOLS['holy'])], **GAME}
     return "/* palette-check-ignore-start: the add-on's school colours (Text.lua) and the game's own two */ %s /* palette-check-ignore-end */" % json.dumps(all_of_them)
 
 
@@ -75,7 +76,7 @@ def page():
     said, sums = json.loads(part('said.json')), json.loads(part('eyes.json'))['sums']
     text = (part('head.html') + '<body>\n' + part('symbols.html') + part('body.html') + '<script>\n' + part('play.js') + '</script>\n</body>\n</html>\n')
     for mark, there in (('STYLE', part('style.css')), ('PLACES', places()), ('TOGGLE', part('toggle.html').strip()), ('ANSWER', answer(said)), ('SLIDES', part('slides.html')),
-                        ('SCHOOLS', colours()), ('SAID', json.dumps(said, indent=1)), ('NEAR', '%.1f' % sums['BonhommeHUD']), ('FAR', '%.1f' % sums['game'])):
+                        ('SCHOOLS', colours()), ('FROST', SCHOOLS['frost']), ('MINT', MINT), ('SAID', json.dumps(said, indent=1)), ('NEAR', '%.1f' % sums['BonhommeHUD']), ('MID', '%.1f' % sums['ElvUI']), ('FAR', '%.1f' % sums['game'])):
         if '@@%s@@' % mark not in text:
             sys.exit('no part has a place for @@%s@@' % mark)
         text = text.replace('@@%s@@' % mark, there)

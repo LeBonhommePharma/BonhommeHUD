@@ -50,9 +50,9 @@
     ['Hunter', 'Aimed Shot', 'Ranged', 'physical'], ['Mage', 'Frostbolt', 'Wand', 'frost'], ['Warlock', 'Shadow Bolt', 'Wand', 'shadow'], ['Priest', 'Mind Blast', 'Wand', 'shadow']];
   // colour of the number, and of its edge (half as bright): Text.lua. gameSpell and gameBlow are the game's own two
   var SCHOOL = @@SCHOOLS@@;
-  var film = $('film'), stage = $('stage'), hud = $('hud'), still = matchMedia('(prefers-reduced-motion: reduce)');
+  var film = $('film'), stage = $('stage'), still = matchMedia('(prefers-reduced-motion: reduce)');
   var ch = 0, you = 8, foe = 0, life = 621, LIFE = 874;
-  var off = function () { return !hud.checked; };
+  var FAR = { game: '@@FAR@@', elvui: '@@MID@@', bhud: '@@NEAR@@' }, by = 'bhud', off = function () { return by !== 'bhud'; };      // whose screen: the game's, ElvUI's out of the box, or this one
 
   function row(id, chosen, pick) {
     CLASS.forEach(function (c, i) {
@@ -69,7 +69,7 @@
     $('own').lastElementChild.style.setProperty('--f', 'var(--' + (c[4] || 'mana') + ')');
     $('you-name').textContent = c[0]; $('swing-name').textContent = c[2]; $('cast-name').textContent = c[1]; $('under').style.opacity = c[1] ? '' : 0;
   }
-  function walk(i) { foe = i; stage.style.setProperty('--foe', 'var(--' + CLASS[i][0].toLowerCase() + ')'); $('them-name').textContent = CLASS[i][0]; $('foe-name').textContent = 'Some ' + CLASS[i][0]; look(); }
+  function walk(i) { foe = i; stage.style.setProperty('--foe', 'var(--' + CLASS[i][0].toLowerCase() + ')'); $('them-name').textContent = CLASS[i][0]; $('foe-name').textContent = 'Some ' + CLASS[i][0]; clues(); }
 
   /* ---- the level rule: the game's own (GetDifficultyColor), and what ElvUI makes of a level it is not told ---- */
   var OWN = 18;
@@ -78,15 +78,32 @@
   function told(l) { return l - OWN < 10; }
   function bhud(l) { return told(l) ? colour(l) : 'run'; }
   function elvui(l) { var c = told(l) ? colour(l) : 'grey'; return c === 'fair' ? 'elvfair' : c; }
-  var WORD = { grey: 'Leave them', easy: 'Easy', fair: 'Fair fight', elvfair: 'Fair fight', hard: 'Bring a friend', run: 'Run' };
-  function look() {
-    var l = +$('level').value, rule = off() ? elvui : bhud, k = rule(l), n = 0, big = $('lv-big'), elv = $('lv-elv');
-    big.style.setProperty('--k', 'var(--' + bhud(l) + ')'); big.lastElementChild.textContent = told(l) ? l : '??'; big.firstElementChild.style.display = told(l) ? 'none' : '';
-    elv.style.setProperty('--k', 'var(--' + elvui(l) + ')'); elv.firstElementChild.textContent = told(l) ? l : '??';
-    Array.prototype.forEach.call($('ticks').children, function (t, i) { var c = rule(i + 1); if (c === 'grey') n++; t.style.setProperty('--k', 'var(--' + c + ')'); t.className = i + 1 === l ? 'here' : ''; });
-    $('verdict').textContent = off() && !told(l) ? 'Reads as: leave them' : WORD[k]; $('who').textContent = 'Level ' + l;
-    $('level').setAttribute('aria-valuetext', 'Level ' + l + ', ' + (told(l) ? 'shown as ' + l : 'shown as two question marks') + ': ' + $('verdict').textContent);
-    $('greys').textContent = n + ' of 60 levels look like an easy kill.';
+    function look() {
+    var l = +$('level').value, rule = by === 'elvui' ? elvui : bhud, big = $('lv-big'), elv = $('lv-elv'), own = $('lv-game'), text = told(l) ? String(l) : '??';
+    [[big, bhud(l)], [elv, elvui(l)], [own, bhud(l)]].forEach(function (p) { p[0].style.setProperty('--k', 'var(--' + p[1] + ')'); p[0].lastElementChild.textContent = p[0] === own && !told(l) ? '' : text; });
+    [big, own].forEach(function (e) { e.firstElementChild.style.display = told(l) ? 'none' : ''; });
+    Array.prototype.forEach.call($('ticks').children, function (t, i) { t.style.setProperty('--k', 'var(--' + rule(i + 1) + ')'); t.className = i + 1 === l ? 'here' : ''; });
+    $('level').setAttribute('aria-valuetext', 'Level ' + l + ', ' + (told(l) ? 'shown as ' + l : by === 'game' ? 'shown as a skull' : by === 'elvui' ? 'shown as two grey question marks' : 'shown as a skull and two red question marks'));
+    clue('level', told(l) ? 'Level ' + l : by === 'game' ? 'Skull' : by === 'elvui' ? 'Grey ??' : 'Skull, ??', 'var(--' + rule(l) + ')');
+  }
+
+  /* ---- six clues, each said as this screen says it. Press one and the screen keeps that one alone ---- */
+  var CLUES = [['class', 'Their class'], ['level', 'Their level'], ['power', 'Health, mana'], ['on', 'On you'], ['ready', 'Ready'], ['hits', 'Hitting you']], cells = {}, held = '';
+  function clue(id, text, colour) { var c = cells[id]; if (c.lastElementChild.textContent !== text) c.lastElementChild.textContent = text; c.style.setProperty('--k', colour); }
+  function spot(id) { if (id) stage.setAttribute('data-look', id); else stage.removeAttribute('data-look'); }
+  function hold(id) { held = held === id ? '' : id; Object.keys(cells).forEach(function (k) { cells[k].setAttribute('aria-pressed', String(k === held)); }); spot(held); }
+  CLUES.forEach(function (c) {
+    var b = el('button'); b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.appendChild(el('small', '', c[1])); b.appendChild(el('b')); cells[c[0]] = b;
+    b.onclick = function () { hold(c[0]); }; b.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') spot(c[0]); }); b.addEventListener('pointerleave', function () { spot(held); });
+    $('clues').appendChild(b);
+  });
+  function clues() {
+    var school = CLASS[foe][3], blow = school === 'physical';
+    clue('class', CLASS[foe][0], 'var(--foe)');
+    clue('power', $('hp-share').textContent + ', 82%', by === 'game' ? 'var(--stock)' : by === 'elvui' ? 'var(--elv)' : 'var(--you)');
+    clue('on', 'Shield, curse', 'var(--gold)');
+    clue('ready', '5 of 6', 'var(--mint)');
+    clue('hits', off() ? 'Not said' : blow ? 'Weapons' : school.charAt(0).toUpperCase() + school.slice(1), off() ? 'transparent' : SCHOOL[school][0]);
   }
 
   /* ---- numbers that land on you: sizes, places and times from Text.lua ---- */
@@ -107,7 +124,8 @@
     if (!e.animate || still.matches) { e.style.transform = at(0, -20 - (slot % 3) * 26, 1); setTimeout(function () { e.remove(); }, 1900); return; }
     e.animate([{ transform: at(0, 20, crit ? 1.4 : 1), opacity: 1 }, { transform: at(0, 6, 1), opacity: 1, offset: .095 }, { transform: at(side * 8, -88, 1), opacity: 1, offset: .684 }, { transform: at(side * 12, -136, 1), opacity: 0 }], { duration: 1900 }).onfinish = function () { e.remove(); };
   }
-  function health(v) { life = Math.max(1, Math.min(LIFE, Math.round(v))); $('hp').style.setProperty('--v', life / LIFE); $('hp-now').textContent = life; $('hp-share').textContent = Math.round(life / LIFE * 100) + '%'; }
+  function health(v) { life = Math.max(1, Math.min(LIFE, Math.round(v))); $('hp').style.setProperty('--v', life / LIFE); $('hp-now').textContent = life; $('hp-share').textContent = Math.round(life / LIFE * 100) + '%';
+    var s = life / LIFE, k = Math.max(0, 2 * s - 1), c = function (x) { return Math.round(255 * x); }; film.style.setProperty('--elv', 'rgb(' + [c(1 - .69 * k), c(s < .5 ? 2 * s : 1 - .69 * k), c(.31 * k)] + ')'); }      // ElvUI's own bar: grey when full, yellow at half, red at the end
   function hurt(n, school, crit) { land('-' + n, school, false, crit); health(life - n); }
   function heal(n) { land('+' + n, 'holy', true); health(life + n); }
 
@@ -123,7 +141,8 @@
     $('swing-t').textContent = ((SWING - now % SWING) / 1000).toFixed(1); $('cd').style.setProperty('--cd', 1 - wait / 8000); $('cd-t').textContent = Math.ceil(wait / 1000); $('buff-t').textContent = Math.ceil(30 - now / 1000 % 30); $('bad-t').textContent = Math.ceil(12 - now / 1000 % 12);
     if (c < lastCast && ch < 3) heal(96 + turn % 4 * 7);
     lastCast = c;
-    if (now - last > EVERY && (ch === 0 || ch === 2)) { last = now; turn++; hurt(turn % 5 ? 41 + turn * 17 % 38 : 124, ch === 2 ? order[turn % 7] : CLASS[foe][3], turn % 5 === 0); }
+    if (ch === 1) clues();
+    if (now - last > EVERY && ch < 3) { last = now; turn++; hurt(turn % 5 ? 41 + turn * 17 % 38 : 124, ch === 2 ? order[turn % 7] : CLASS[foe][3], turn % 5 === 0); }
   }
   function wind() {
     var on = seen && !d.hidden && !still.matches;
@@ -174,33 +193,32 @@
     has[n] = true; GROUP[n].e.classList.add('flash'); setTimeout(function () { GROUP[n].e.classList.remove('flash'); }, 450); group(); say('Blessing of ' + GROUP[n][2] + ' on ' + GROUP[n][0] + '.');
   };
 
-  /* ---- where your eyes go in the game alone: from you to each thing you check ---- */
+  /* ---- where your eyes go with the bars where the game or ElvUI has them: from you to each thing you check ---- */
   function gaze() {
-    var s = stage.getBoundingClientRect(), from = [s.width / 2, $('me').getBoundingClientRect().top - s.top - 40], pts = [];
+    var s = stage.getBoundingClientRect(), m = $('me').getBoundingClientRect(), from = [m.left - s.left, m.top - s.top - 40], pts = [];
     ['own', 'under', 'buffs', 'cds'].forEach(function (id) { var r = $(id).getBoundingClientRect(); pts.push([r.left - s.left + r.width / 2, r.top - s.top + r.height / 2]); });
     $('gaze').firstElementChild.setAttribute('d', pts.map(function (p) { return 'M' + from.map(Math.round).join(' ') + 'L' + p.map(Math.round).join(' '); }).join(''));
   }
 
-  function settled(f) { var run = []; ['own', 'under', 'buffs', 'cds'].forEach(function (id) { if ($(id).getAnimations) run = run.concat($(id).getAnimations()); }); Promise.all(run.map(function (a) { return a.finished.catch(function () {}); })).then(function () { if (off() && !ch) f(); }); }
+  function settled(f) { var run = []; ['own', 'under', 'buffs', 'cds'].forEach(function (id) { if ($(id).getAnimations) run = run.concat($(id).getAnimations()); }); Promise.all(run.map(function (a) { return a.finished.catch(function () {}); })).then(function () { if (off() && ch < 2) f(); }); }
 
   /* ---- the switch, the chapters, the rows ---- */
   function turned() {
-    stage.toggleAttribute('data-off', off()); $('far').textContent = $('far-too').textContent = off() ? '@@FAR@@' : '@@NEAR@@';
-    $('without').textContent = ch === 1 ? 'ElvUI alone' : 'The game alone';
-    look(); shelf(); group(); box.textContent = '';
-    if (off() && !ch) settled(gaze);
+    film.setAttribute('data-ui', by); if (off()) stage.setAttribute('data-off', by); else stage.removeAttribute('data-off'); $('far').textContent = $('far-too').textContent = FAR[by];
+    look(); clues(); shelf(); group(); box.textContent = '';
+    if (off() && ch < 2) settled(gaze);
   }
   function enter(n) {
     if (n === ch) return;
     if (ch === 4) dress(you);
-    ch = n; film.setAttribute('data-ch', n);
+    ch = n; film.setAttribute('data-ch', n); if (held) hold(held);
     if (n === 3) fill(); else if (life < LIFE * .5) health(621);
     if (n === 4) { has = [true]; dress(4, true); }
     turned(); wind();
   }
   row('you', you, dress); row('foe', foe, walk);
   for (var i = 0; i < 60; i++) $('ticks').appendChild(el('i'));
-  $('level').oninput = look; hud.onchange = turned;
+  $('level').oninput = look; $('ui').addEventListener('change', function (e) { by = e.target.value; turned(); });
   order.concat('heal').forEach(function (s) {
     var b = el('button', '', s === 'heal' ? 'Heal' : s.charAt(0).toUpperCase() + s.slice(1)); b.type = 'button'; b.style.setProperty('--n', SCHOOL[s][0]);
     b.onclick = function () { turn++; if (s === 'heal') heal(96); else hurt(60 + turn * 13 % 40, s); }; $('schools').appendChild(b);
@@ -208,13 +226,13 @@
   stage.addEventListener('keydown', function (e) {      // the action bar's own keys, while you are on the screen
     var k = +e.key; if (k >= 1 && k <= 9 && !e.ctrlKey && !e.metaKey && !e.altKey) { var r = d.querySelectorAll(ch === 1 ? '#foe input' : '#you input')[k - 1]; if (r.offsetParent) { r.checked = true; r.onchange(); r.focus(); } }
   });
-  fill(); health(621); has = [true]; dress(you); walk(foe); turned();
+  by = (d.querySelector('#ui input:checked') || { value: 'bhud' }).value; fill(); health(621); has = [true]; dress(you); walk(foe); turned();
   if ('IntersectionObserver' in window) {
     var mid = new IntersectionObserver(function (all) { all.forEach(function (x) { if (x.isIntersecting) enter(+x.target.getAttribute('data-n') || 0); }); }, { rootMargin: '-50% 0px -50% 0px' });
     Array.prototype.forEach.call(d.querySelectorAll('.open, .ch'), function (s) { mid.observe(s); });
     new IntersectionObserver(function (all) { seen = all[all.length - 1].isIntersecting; wind(); }).observe(film);
   }
-  d.addEventListener('visibilitychange', wind); still.addEventListener('change', wind); addEventListener('resize', function () { if (off() && !ch) gaze(); });
+  d.addEventListener('visibilitychange', wind); still.addEventListener('change', wind); addEventListener('resize', function () { if (off() && ch < 2) gaze(); });
   wind();
 
   /* ---- ask it: the add-on's own answers, as its tests heard them ---- */
